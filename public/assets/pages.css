@@ -213,3 +213,4 @@ nav.links a[href="/shop.html"]{color:var(--accent)}
 nav.links a[href="/shop.html"]::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--accent);margin-right:8px;vertical-align:2px}
 .foot .codeform .btn{width:auto;flex:none}
 .codeform input{min-width:120px}
+.notice{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;height:29px;line-height:11px}
