@@ -88,7 +88,7 @@ export async function pay(req, {stripe, env, content, store}) {
   let session;
   try {
     session = await stripe.checkout.sessions.create({
-      ui_mode: 'embedded_page', mode: 'payment', origin_context: 'web',
+      ui_mode: 'embedded_page', mode: 'payment',
       line_items, automatic_tax: tax(env),
       billing_address_collection: 'auto',
       ...(discount ? {discounts: [{coupon: await couponFor(stripe, discount)}]} : {}),
@@ -100,7 +100,7 @@ export async function pay(req, {stripe, env, content, store}) {
     if (err?.type === 'StripeIdempotencyError') return json(409, {retry: true});
     // Short, non-secret reason so problems can be diagnosed from the shop.
     console.error('stripe', err?.type, err?.code, err?.param, err?.message);
-    return json(502, {error: 'stripe', detail: [err?.type, err?.code, err?.param].filter(Boolean).join(' / ').replace(/^Stripe/, '') || 'unknown'});
+    return json(502, {error: 'stripe', detail: ([err?.code, err?.param].filter(Boolean).join(' / ') + ' ' + String(err?.message || '').replace(/(sk|rk|pk)_(test|live)_\w+/g, '[key]').slice(0, 220)).trim() || 'unknown'});
   }
   if (session.status !== 'open' || session.livemode !== live) return json(409, {retry: true});
   return json(200, {secret: session.client_secret, pk: env.STRIPE_PUBLISHABLE_KEY.trim()});

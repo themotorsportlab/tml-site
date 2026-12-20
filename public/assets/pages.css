@@ -211,3 +211,5 @@ body.has-promo .phero{padding-top:clamp(180px,22vw,260px)}
 /* make Shop easy to spot in the menu */
 nav.links a[href="/shop.html"]{color:var(--accent)}
 nav.links a[href="/shop.html"]::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--accent);margin-right:8px;vertical-align:2px}
+.foot .codeform .btn{width:auto;flex:none}
+.codeform input{min-width:120px}

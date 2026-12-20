@@ -152,7 +152,7 @@ async function startCheckout(btn){
   embedded=await Stripe(res.pk).createEmbeddedCheckoutPage({fetchClientSecret:async()=>res.secret});
   closeCart();$('.checkout').classList.add('on');document.body.classList.add('lock');
   embedded.mount('#stripeMount');$('.checkout .back').focus();
- }catch(err){btn.disabled=false;btn.innerHTML=label;$('.codemsg').textContent='Checkout could not start ('+String(err.message||err).slice(0,120)+'). Please try again or request a quote.';$('.codebox').hidden=false;return}
+ }catch(err){btn.disabled=false;btn.innerHTML=label;$('.codemsg').textContent='Checkout could not start ('+String(err.message||err).slice(0,260)+'). Please try again or request a quote.';$('.codebox').hidden=false;return}
  btn.disabled=false;btn.innerHTML=label;
 }
 function closeCheckout(){embedded?.destroy();embedded=null;$('#stripeMount').innerHTML='';$('.checkout').classList.remove('on');document.body.classList.remove('lock')}
