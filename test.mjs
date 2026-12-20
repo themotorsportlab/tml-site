@@ -76,6 +76,7 @@ test('pay creates an embedded session with an idempotency key and site return ur
   const [params, opts] = stripe.calls[0];
   assert.equal(opts.idempotencyKey, 'tml-' + nonce);
   assert.equal(params.ui_mode, 'embedded_page');
+  assert.deepEqual(params.managed_payments, {enabled: false});
   assert.equal('automatic_tax' in params, false); // never send enabled:false (Managed Payments rejects it)
   assert.ok(params.return_url.startsWith(site + '/shop.html?return=1&session_id={CHECKOUT_SESSION_ID}'));
 });

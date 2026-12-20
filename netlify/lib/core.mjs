@@ -89,6 +89,9 @@ export async function pay(req, {stripe, env, content, store}) {
   try {
     session = await stripe.checkout.sessions.create({
       ui_mode: 'embedded_page', mode: 'payment',
+      // Studio work is a human-made professional service, which Stripe Managed Payments
+      // (merchant of record) does not support, so these sessions use ordinary Stripe Payments.
+      managed_payments: {enabled: false},
       line_items,
       // Only send automatic_tax when turned on: accounts with Stripe Managed Payments
       // handle tax themselves and reject automatic_tax[enabled]=false.
