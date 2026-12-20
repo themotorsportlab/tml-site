@@ -115,18 +115,30 @@ export async function webhook(req, {stripe, store, env}) {
   if (evt.livemode === live
       && ['checkout.session.completed', 'checkout.session.async_payment_succeeded'].includes(evt.type)
       && s.payment_status === 'paid' && s.metadata?.tml) {
-    const first = !(await store.get(s.id, {type: 'json'}));
-    await store.setJSON(s.id, {paid: true, at: evt.created, currency: s.currency, total: s.amount_total});
-    if (first && s.metadata.code) await store.setJSON(usesKey(s.metadata.code), {n: (await codeUses(store, s.metadata.code)) + 1});
+    await recordPaid(store, s);
   }
   return json(200, {received: true});
 }
 
-export async function status(req, {store}) {
+// Records a paid session once (and counts its discount code). Shared by the webhook and the status check.
+async function recordPaid(store, s) {
+  if (await store.get(s.id, {type: 'json'})) return;
+  await store.setJSON(s.id, {paid: true, currency: s.currency, total: s.amount_total});
+  if (s.metadata?.code) await store.setJSON(usesKey(s.metadata.code), {n: (await codeUses(store, s.metadata.code)) + 1});
+}
+
+// Is this checkout paid? Answered from our own record, or else by asking Stripe directly
+// with the secret key (so no webhook is needed; a webhook still works if configured).
+export async function status(req, {store, stripe, env}) {
   const id = new URL(req.url).searchParams.get('session_id') || '';
   if (!SESSION.test(id)) return json(400, {});
-  const row = await store.get(id, {type: 'json'});
-  return json(200, {paid: row?.paid === true});
+  if ((await store.get(id, {type: 'json'}))?.paid === true) return json(200, {paid: true});
+  if (!stripe) return json(200, {paid: false});
+  let s;
+  try { s = await stripe.checkout.sessions.retrieve(id); } catch { return json(200, {paid: false}); }
+  const live = mode(env) === 'live';
+  if (s.livemode === live && s.payment_status === 'paid' && s.metadata?.tml) { await recordPaid(store, s); return json(200, {paid: true}); }
+  return json(200, {paid: false});
 }
 
 export function config(env) {

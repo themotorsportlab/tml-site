@@ -233,3 +233,18 @@ test('codes: validation, expiry, max uses, checkout coupon, use counting', async
   for (let i = 0; i < 12; i++) await checkCode(post('/api/code', {code: 'GUESS' + i}), cd);
   assert.equal((await checkCode(post('/api/code', {code: 'tml10'}), {...cd, content: async () => v2})).status, 429);
 });
+
+test('status asks Stripe directly when no webhook has arrived, and counts codes once', async () => {
+  const store = memStore();
+  const sess = {id: 'cs_test_zz', livemode: false, payment_status: 'paid', metadata: {tml: nonce, code: 'TML10'}, currency: 'eur', amount_total: 100};
+  const stripe = {checkout: {sessions: {retrieve: async id => { if (id !== sess.id) throw Error('nope'); return sess; }}}};
+  const ask = id => status(new Request(site + '/api/status?session_id=' + id), {store, stripe, env});
+  assert.equal((await (await ask('cs_test_zz')).json()).paid, true);
+  assert.equal((await (await ask('cs_test_zz')).json()).paid, true);
+  assert.equal((await store.get('code-uses-TML10', {type: 'json'})).n, 1);
+  assert.equal((await (await ask('cs_test_other')).json()).paid, false);
+  sess.id = 'cs_test_unpaid'; sess.payment_status = 'unpaid';
+  assert.equal((await (await ask('cs_test_unpaid')).json()).paid, false);
+  sess.id = 'cs_test_live'; sess.payment_status = 'paid'; sess.livemode = true;
+  assert.equal((await (await ask('cs_test_live')).json()).paid, false); // test mode never trusts a live session
+});

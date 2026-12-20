@@ -21,12 +21,13 @@ Logga in med lösenordet i `ADMIN_PASSWORD`. Där kan du:
 | `STRIPE_MODE` | `test` (byt till `live` när du ska ta riktiga betalningar) |
 | `STRIPE_SECRET_KEY` | `sk_test_…` från Stripe → Developers → API keys |
 | `STRIPE_PUBLISHABLE_KEY` | `pk_test_…` |
-| `STRIPE_WEBHOOK_SECRET` | `whsec_…`, se nedan |
+| `STRIPE_WEBHOOK_SECRET` | Valfritt: `whsec_…` om du lägger till en webhook (se nedan) |
 | `TAX_MODE` | `none`, eller `automatic` om du använder Stripe Tax |
 
 Efter en ändring: öppna **Deploys** och välj **Trigger deploy**.
 
-## Stripe-webhook
+## Stripe-webhook (valfritt)
+Sidan frågar Stripe direkt om en betalning har gått igenom, så webhooken behövs inte. Den gör att betalningar registreras även om kunden stänger fönstret direkt efter köpet.
 1. Gå till Stripe och välj **Developers**, **Webhooks** och **Add endpoint**.
 2. Fyll i URL:en `https://DIN-ADRESS/api/webhook`.
 3. Välj händelserna `checkout.session.completed` och `checkout.session.async_payment_succeeded`.
