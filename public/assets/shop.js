@@ -133,7 +133,7 @@ async function api(path,data){
  if(!r.ok)throw Error('Checkout unavailable');
  return r.json();
 }
-function loadStripe(){return window.Stripe?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://js.stripe.com/v3/';s.onload=ok;s.onerror=no;document.head.append(s)})}
+function loadStripe(){return window.Stripe?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://js.stripe.com/v3/';s.onload=ok;s.onerror=()=>no(Error('the payment form could not load; check your connection or ad blocker'));document.head.append(s)})}
 let embedded;
 async function startCheckout(btn){
  btn.disabled=true;const label=btn.innerHTML;btn.textContent='Starting secure checkout…';
