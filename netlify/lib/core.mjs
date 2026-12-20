@@ -9,7 +9,7 @@ const NO_DECIMALS = new Set(); // all supported currencies use 2 decimals
 export function mode(env) {
   const m = env.STRIPE_MODE || 'test';
   if (!['test', 'live'].includes(m)) throw Error('STRIPE_MODE must be test or live');
-  const sk = env.STRIPE_SECRET_KEY || '', pk = env.STRIPE_PUBLISHABLE_KEY || '';
+  const sk = (env.STRIPE_SECRET_KEY || '').trim(), pk = (env.STRIPE_PUBLISHABLE_KEY || '').trim();
   if (!new RegExp('^(sk|rk)_' + m + '_').test(sk)) throw Error('Secret key does not match STRIPE_MODE');
   if (!pk.startsWith('pk_' + m + '_')) throw Error('Publishable key does not match STRIPE_MODE');
   return m;
@@ -83,7 +83,8 @@ export async function pay(req, {stripe, env, content, store}) {
     discount = codeValid(data, code, await codeUses(store, normCode(code)));
     if (!discount) return json(400, {error: 'code'});
   }
-  const live = mode(env) === 'live';
+  let live;
+  try { live = mode(env) === 'live'; } catch (err) { console.error('config', err.message); return json(502, {error: 'stripe', detail: 'keys: ' + err.message}); }
   let session;
   try {
     session = await stripe.checkout.sessions.create({
@@ -97,10 +98,12 @@ export async function pay(req, {stripe, env, content, store}) {
   } catch (err) {
     // Same nonce reused with a different cart/currency: the browser starts a new attempt.
     if (err?.type === 'StripeIdempotencyError') return json(409, {retry: true});
-    throw err;
+    // Short, non-secret reason so problems can be diagnosed from the shop.
+    console.error('stripe', err?.type, err?.code, err?.param, err?.message);
+    return json(502, {error: 'stripe', detail: [err?.type, err?.code, err?.param].filter(Boolean).join(' / ').replace(/^Stripe/, '') || 'unknown'});
   }
   if (session.status !== 'open' || session.livemode !== live) return json(409, {retry: true});
-  return json(200, {secret: session.client_secret, pk: env.STRIPE_PUBLISHABLE_KEY});
+  return json(200, {secret: session.client_secret, pk: env.STRIPE_PUBLISHABLE_KEY.trim()});
 }
 
 // A payment only counts as paid once Stripe's signed webhook has been stored.

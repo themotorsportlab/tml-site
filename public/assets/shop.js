@@ -129,6 +129,7 @@ async function api(path,data){
  const r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
  if(r.status===409)return {retry:true};
  if(r.status===400){const j=await r.json().catch(()=>({}));if(j.error==='code')return j}
+ if(r.status===502){const j=await r.json().catch(()=>({}));throw Error(j.detail||'stripe')}
  if(!r.ok)throw Error('Checkout unavailable');
  return r.json();
 }
@@ -151,7 +152,7 @@ async function startCheckout(btn){
   embedded=await Stripe(res.pk).createEmbeddedCheckoutPage({fetchClientSecret:async()=>res.secret});
   closeCart();$('.checkout').classList.add('on');document.body.classList.add('lock');
   embedded.mount('#stripeMount');$('.checkout .back').focus();
- }catch{btn.textContent='Checkout unavailable · Request a quote';payReady=false;setTimeout(renderCart,2500);return}
+ }catch(err){btn.disabled=false;btn.innerHTML=label;$('.codemsg').textContent='Checkout could not start ('+String(err.message||err).slice(0,120)+'). Please try again or request a quote.';$('.codebox').hidden=false;return}
  btn.disabled=false;btn.innerHTML=label;
 }
 function closeCheckout(){embedded?.destroy();embedded=null;$('#stripeMount').innerHTML='';$('.checkout').classList.remove('on');document.body.classList.remove('lock')}
