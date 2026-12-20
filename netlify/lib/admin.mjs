@@ -1,0 +1,55 @@
+// /api/admin/* : login, logout, session check, save content, upload image.
+import {randomBytes} from 'node:crypto';
+import {issue, clear, verify, checkPassword, locked, failed, reset, password} from './auth.mjs';
+import {load, save} from './content.mjs';
+
+const json = (status, data, headers = {}) => new Response(JSON.stringify(data), {status, headers: {'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...headers}});
+const MAX_IMAGE = 3 * 1024 * 1024;
+const TYPES = [['image/jpeg', b => b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff], ['image/png', b => b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47], ['image/webp', b => b.slice(0, 4).toString() === 'RIFF' && b.slice(8, 12).toString() === 'WEBP']];
+
+export async function admin(req, {env, stores, ip}) {
+  try { password(env); } catch { return json(503, {error: 'Adminpanelen är inte aktiverad: lägg in ADMIN_PASSWORD i Netlify.'}); }
+  const action = new URL(req.url).pathname.replace(/^\/api\/admin\/?/, '');
+  if (req.method !== 'POST') return json(405, {});
+  // same-site only (the cookie is SameSite=Strict too)
+  if (req.headers.get('origin') !== new URL(req.url).origin) return json(403, {error: 'Nekad'});
+
+  if (action === 'login') {
+    if (await locked(stores.admin, ip)) return json(429, {error: 'För många försök. Vänta 15 minuter.'});
+    let body = {};
+    try { body = JSON.parse((await req.text()).slice(0, 2000)); } catch {}
+    if (!checkPassword(body.password, env)) { await failed(stores.admin, ip); return json(401, {error: 'Fel lösenord'}); }
+    await reset(stores.admin, ip);
+    return json(200, {ok: true}, {'Set-Cookie': issue(env)});
+  }
+  if (action === 'logout') return json(200, {ok: true}, {'Set-Cookie': clear()});
+  if (!verify(req, env)) return json(401, {error: 'Logga in'});
+
+  if (action === 'me') return json(200, {ok: true, content: await load(stores.content)});
+  if (action === 'save') {
+    const raw = await req.text();
+    if (raw.length > 400000) return json(413, {error: 'För mycket innehåll'});
+    let body;
+    try { body = JSON.parse(raw); } catch { return json(400, {error: 'Ogiltig data'}); }
+    try { return json(200, {ok: true, content: await save(stores.content, body)}); }
+    catch (err) { return json(err.status || 400, {error: err.message}); }
+  }
+  if (action === 'upload') {
+    const buf = Buffer.from(await req.arrayBuffer());
+    if (!buf.length || buf.length > MAX_IMAGE) return json(413, {error: 'Bilden är för stor (max 3 MB)'});
+    const type = TYPES.find(([, test]) => test(buf))?.[0];
+    if (!type) return json(415, {error: 'Använd en JPG-, PNG- eller WebP-bild'});
+    const id = randomBytes(12).toString('hex');
+    await stores.media.set(id, new Blob([buf], {type}), {metadata: {type}});
+    return json(200, {ok: true, path: '/media/' + id});
+  }
+  return json(404, {error: 'Okänd åtgärd'});
+}
+
+export async function media(req, {stores}) {
+  const id = new URL(req.url).pathname.split('/').pop();
+  if (!/^[a-f0-9]{24}$/.test(id)) return new Response('Not found', {status: 404});
+  const r = await stores.media.getWithMetadata(id, {type: 'arrayBuffer'});
+  if (!r) return new Response('Not found', {status: 404});
+  return new Response(r.data, {headers: {'Content-Type': r.metadata?.type || 'application/octet-stream', 'Cache-Control': 'public, max-age=31536000, immutable', 'X-Content-Type-Options': 'nosniff'}});
+}

@@ -1,0 +1,104 @@
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
+
+/* ---------- content (edited in /admin) ---------- */
+let C=null,films=[],offers=[],EMAIL='motorsportlab@hotmail.com';
+const READY=fetch('/api/content').then(r=>{if(!r.ok)throw 0;return r.json()}).catch(()=>fetch('/content.json').then(r=>r.json())).then(c=>{
+ C=c;offers=c.offers;films=c.films.filter(f=>f.yt);EMAIL=c.settings.email;
+ $$('[data-set=email]').forEach(a=>{a.href='mailto:'+EMAIL;if(a.dataset.text!=='keep')a.textContent=EMAIL});
+ $$('[data-set=youtube]').forEach(a=>{a.href=c.settings.youtube;a.hidden=!c.settings.youtube});
+ $$('[data-set=tiktok]').forEach(a=>{a.href=c.settings.tiktok;a.hidden=!c.settings.tiktok});
+ $$('[data-set=heroText]').forEach(el=>el.textContent=c.settings.heroText);
+ $$('[data-set=studioText]').forEach(el=>el.textContent=c.settings.studioText);
+ return c;
+});
+
+/* ---------- currency ---------- */
+function guessCurrency(){
+ const l=(navigator.language||'en').toLowerCase();
+ if(l.startsWith('sv'))return 'SEK';if(/^(nb|nn|no)/.test(l))return 'NOK';if(l.startsWith('da'))return 'DKK';
+ if(l==='en-gb')return 'GBP';if(l==='en-us')return 'USD';if(l.endsWith('-ca'))return 'CAD';if(l==='en-au')return 'AUD';
+ return 'EUR'
+}
+let currency=store.get('tml-currency',null)||guessCurrency();
+const money=(n,c=currency)=>new Intl.NumberFormat('en-GB',{style:'currency',currency:c,currencyDisplay:['SEK','NOK','DKK'].includes(c)?'code':'symbol',maximumFractionDigits:n%1?2:0}).format(n);
+function setCurrency(c){currency=c;store.set('tml-currency',c);$$('select[data-currency]').forEach(s=>s.value=c);document.dispatchEvent(new Event('currency'))}
+READY.then(c=>{
+ if(!c.currencies.includes(currency))currency='EUR';
+ $$('select[data-currency]').forEach(s=>{s.innerHTML=c.currencies.map(x=>'<option>'+x+'</option>').join('');s.value=currency;s.onchange=()=>setCurrency(s.value)});
+});
+
+/* ---------- cart count ---------- */
+const CART='tml-cart-v3';
+function cartCount(bump){
+ const n=Object.values(store.get(CART,{})).reduce((a,b)=>a+(+b||0),0);
+ $$('.cartbtn .n').forEach(el=>{el.textContent=n;if(bump){el.classList.remove('bump');void el.offsetWidth;el.classList.add('bump')}});
+}
+
+/* ---------- header, menu, progress ---------- */
+const head=$('header.top'),bar=$('.progress');
+function onScroll(){
+ const y=scrollY,h=document.documentElement.scrollHeight-innerHeight;
+ head?.classList.toggle('solid',y>40);
+ bar?.style.setProperty('--p',h>0?y/h:0);
+}
+addEventListener('scroll',onScroll,{passive:true});onScroll();
+$('.menubtn')?.addEventListener('click',()=>{const o=head.classList.toggle('open');$('.menubtn').setAttribute('aria-expanded',o)});
+$$('nav.links a').forEach(a=>a.addEventListener('click',()=>head.classList.remove('open')));
+$$('.cartbtn').forEach(b=>b.addEventListener('click',()=>{if(window.openCart)openCart();else location.href='/shop.html#cart'}));
+
+/* ---------- reveal on scroll ---------- */
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{rootMargin:'0px 0px -8% 0px'});
+function reveal(root=document){$$('.rv,.mask,.process>div',root).forEach(el=>io.observe(el))}
+
+/* ---------- counters ---------- */
+function count(el){
+ const to=+el.dataset.count,suffix=el.dataset.suffix||'',t0=performance.now(),dur=1600;
+ if(reduce){el.textContent=to+suffix;return}
+ (function step(t){const k=Math.min(1,(t-t0)/dur),e=1-Math.pow(1-k,4);el.textContent=Math.round(to*e)+suffix;if(k<1)requestAnimationFrame(step)})(t0);
+}
+const cio=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){count(e.target);cio.unobserve(e.target)}}),{threshold:.6});
+
+/* ---------- film cards + YouTube player ---------- */
+const poster=f=>f.cover||'https://i.ytimg.com/vi/'+f.yt+'/'+(f.short?'oardefault':'hqdefault')+'.jpg';
+function coverFail(img){if(img.dataset.fb!=='1'&&img.src.includes('oardefault')){img.dataset.fb='1';img.src=img.src.replace('oardefault','hqdefault')}else img.remove()}
+function filmCard(f,i=0){
+ return '<button class="card rv" style="--d:'+(i%3*.08)+'s" data-film="'+esc(f.id)+'"><span class="still'+(f.short?' short':'')+'"><span class="fb">TML/</span><img loading="lazy" src="'+esc(poster(f))+'" alt="" onerror="coverFail(this)"><span class="pl"></span>'+(f.time?'<em class="t">'+esc(f.time)+'</em>':'')+'</span><span class="sweep"></span><b>'+esc(f.cat)+'</b><strong>'+esc(f.title)+'</strong></button>';
+}
+let lastFocus;
+function openFilm(id,push=true){
+ const f=films.find(x=>x.id===id),p=$('.player');if(!f||!p)return;
+ lastFocus=document.activeElement;
+ if(push&&location.hash!=='#watch/'+id)history.pushState({film:1},'','#watch/'+id);
+ $('h3',p).textContent=f.title;$('.label',p).textContent=f.cat;
+ $('.yt',p).href='https://www.youtube.com/'+(f.short?'shorts/':'watch?v=')+f.yt;
+ const frame=$('.frame',p);frame.classList.toggle('vertical',f.short);
+ frame.innerHTML='<iframe src="https://www.youtube-nocookie.com/embed/'+encodeURIComponent(f.yt)+'?autoplay=1&rel=0&modestbranding=1&playsinline=1" title="'+esc(f.title)+'" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>';
+ p.classList.add('on');document.body.classList.add('lock');$('.x',p).focus();
+}
+function closeFilm(fromHistory){
+ const p=$('.player');if(!p?.classList.contains('on'))return;
+ $('.frame',p).innerHTML='';p.classList.remove('on');document.body.classList.remove('lock');
+ if(!fromHistory&&location.hash.startsWith('#watch/'))history.pushState(null,'',location.pathname);
+ lastFocus?.focus({preventScroll:true});
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-film]');if(b){e.preventDefault();openFilm(b.dataset.film)}});
+function route(){const m=location.hash.match(/^#watch\/(.+)$/);if(m)openFilm(m[1],false);else closeFilm(true)}
+addEventListener('popstate',route);
+if($('.player')){
+ $('.player .x').onclick=()=>closeFilm();
+ $('.player .share').onclick=e=>copy(location.href,e.currentTarget,'Copy link');
+ READY.then(route);
+}
+async function copy(txt,btn,label){try{await navigator.clipboard.writeText(txt);btn.textContent='Copied';setTimeout(()=>btn.textContent=label,1800)}catch{prompt('Copy this text',txt)}}
+
+/* ---------- credits dialog ---------- */
+const credits=$('#credits');
+$$('[data-credits]').forEach(b=>b.onclick=()=>credits.showModal());
+credits?.querySelector('.x').addEventListener('click',()=>credits.close());
+
+addEventListener('keydown',e=>{if(e.key==='Escape'){head?.classList.remove('open');closeFilm()}});
+cartCount();
+requestAnimationFrame(()=>{reveal();$$('[data-count]').forEach(el=>cio.observe(el))});

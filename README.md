@@ -1,0 +1,41 @@
+# The Motorsport Lab
+
+Webbplats med filmer från YouTube, en studiobutik med Stripe-betalning i 8 valutor och en adminpanel som fungerar i mobilen.
+
+## Adminpanelen: themotorsportlab.com/admin
+Logga in med lösenordet i `ADMIN_PASSWORD`. Där kan du:
+
+- **Filmer:** Lägga till en film genom att klistra in YouTube-länken (Shorts fungerar också). Du kan ändra titel, kategori och ordning, och ladda upp en egen omslagsbild. Filmer utan länk visas inte på sidan.
+- **Tjänster och priser:** Ändra namn, text, bild och typ (kortbetalning, månadspris eller offert). Priserna anges per valuta, och knappen ”Räkna från EUR” fyller i alla valutor åt dig.
+- **Inställningar:** Ändra e-postadress, sociala länkar, texter och växelkurser.
+
+Ändringar syns på sidan så fort du tryckt på **Spara**. Kassan tar alltid exakt de priser som är sparade.
+
+## Inställningar i Netlify (Project configuration → Environment variables)
+| Variabel | Värde |
+|---|---|
+| `ADMIN_PASSWORD` | Ditt adminlösenord, minst 10 tecken |
+| `STRIPE_MODE` | `test` (byt till `live` när du ska ta riktiga betalningar) |
+| `STRIPE_SECRET_KEY` | `sk_test_…` från Stripe → Developers → API keys |
+| `STRIPE_PUBLISHABLE_KEY` | `pk_test_…` |
+| `STRIPE_WEBHOOK_SECRET` | `whsec_…`, se nedan |
+| `TAX_MODE` | `none`, eller `automatic` om du använder Stripe Tax |
+
+Efter en ändring: öppna **Deploys** och välj **Trigger deploy**.
+
+## Stripe-webhook
+1. Gå till Stripe och välj **Developers**, **Webhooks** och **Add endpoint**.
+2. Fyll i URL:en `https://DIN-ADRESS/api/webhook`.
+3. Välj händelserna `checkout.session.completed` och `checkout.session.async_payment_succeeded`.
+4. Kopiera **Signing secret** och lägg in den som `STRIPE_WEBHOOK_SECRET`.
+
+Testkort: `4242 4242 4242 4242`. Kort som nekas: `4000 0000 0000 0002`.
+
+## Innan du tar riktiga betalningar
+- **Moms:** Kontrollera den med din revisor eller Skatteverket. Priserna hanteras som priser inklusive moms.
+- **Kvitton:** Slå på e-postkvitton i Stripe under **Settings**, **Customer emails**.
+- **Liveläge:** Byt till live-nycklar, skapa en ny webhook i live-läge och sätt `STRIPE_MODE=live`.
+
+## För utvecklare
+`npm test` kör testerna. Innehållet sparas i Netlify Blobs, med `public/content.json` som startinnehåll.
+Serverkoden ligger i `netlify/lib/`, och funktionerna i `netlify/functions/` är tunna skal runt den.

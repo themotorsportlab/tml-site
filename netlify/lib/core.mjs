@@ -1,0 +1,112 @@
+// Shared checkout logic. The handlers take their dependencies (stripe, store, env)
+// as arguments so they can be tested offline with fakes.
+import {CURRENCIES, DEFAULT, load} from './content.mjs';
+
+const NO_DECIMALS = new Set(); // all supported currencies use 2 decimals
+
+export function mode(env) {
+  const m = env.STRIPE_MODE || 'test';
+  if (!['test', 'live'].includes(m)) throw Error('STRIPE_MODE must be test or live');
+  const sk = env.STRIPE_SECRET_KEY || '', pk = env.STRIPE_PUBLISHABLE_KEY || '';
+  if (!new RegExp('^(sk|rk)_' + m + '_').test(sk)) throw Error('Secret key does not match STRIPE_MODE');
+  if (!pk.startsWith('pk_' + m + '_')) throw Error('Publishable key does not match STRIPE_MODE');
+  return m;
+}
+
+export function tax(env) {
+  const t = env.TAX_MODE || 'none';
+  if (!['automatic', 'none'].includes(t)) throw Error('TAX_MODE must be automatic or none');
+  return {enabled: t === 'automatic'};
+}
+
+export function currencyOf(code) {
+  const c = String(code || '').toUpperCase();
+  if (!CURRENCIES.includes(c)) throw Error('Unsupported currency');
+  return c;
+}
+
+// Builds Stripe line items from the stored (server-side) content only.
+export function lineItems(cart, code, content = DEFAULT) {
+  const c = currencyOf(code);
+  if (!cart || typeof cart !== 'object' || Array.isArray(cart) || !Object.keys(cart).length || Object.keys(cart).length > 30) throw Error('Empty cart');
+  return Object.entries(cart).map(([id, quantity]) => {
+    const offer = content.offers.find(o => o.id === id);
+    if (!offer || offer.kind !== 'pay' || !Number.isInteger(quantity) || quantity < 1 || quantity > 99) throw Error('Quote required');
+    const units = offer.prices?.[c];
+    if (!Number.isInteger(units) || units < 1) throw Error('Unconfigured price');
+    return {
+      quantity,
+      price_data: {
+        currency: c.toLowerCase(),
+        unit_amount: NO_DECIMALS.has(c) ? units : units * 100,
+        tax_behavior: 'inclusive',
+        product_data: {name: offer.name, metadata: {tml_item: offer.id}},
+      },
+    };
+  });
+}
+
+const json = (status, data) => new Response(JSON.stringify(data), {
+  status, headers: {'Content-Type': 'application/json', 'Cache-Control': 'no-store'},
+});
+const NONCE = /^[a-f0-9-]{36}$/;
+const SESSION = /^cs_(test|live)_[A-Za-z0-9]+$/;
+
+export async function pay(req, {stripe, env, content}) {
+  if (req.method !== 'POST') return json(405, {});
+  const origin = new URL(req.url).origin;
+  if (req.headers.get('origin') !== origin || !req.headers.get('content-type')?.startsWith('application/json')) return json(403, {});
+  const raw = await req.text();
+  if (raw.length > 8192) return json(413, {});
+  let body;
+  try { body = JSON.parse(raw); } catch { return json(400, {}); }
+  const {cart, nonce, currency} = body || {};
+  if (!NONCE.test(nonce || '')) return json(400, {});
+  let line_items;
+  try { line_items = lineItems(cart, currency, await content()); } catch { return json(400, {error: 'quote'}); }
+  const live = mode(env) === 'live';
+  let session;
+  try {
+    session = await stripe.checkout.sessions.create({
+      ui_mode: 'embedded_page', mode: 'payment', origin_context: 'web',
+      line_items, automatic_tax: tax(env),
+      billing_address_collection: 'auto',
+      metadata: {tml: nonce},
+      return_url: origin + '/shop.html?return=1&session_id={CHECKOUT_SESSION_ID}',
+    }, {idempotencyKey: 'tml-' + nonce});
+  } catch (err) {
+    // Same nonce reused with a different cart/currency: the browser starts a new attempt.
+    if (err?.type === 'StripeIdempotencyError') return json(409, {retry: true});
+    throw err;
+  }
+  if (session.status !== 'open' || session.livemode !== live) return json(409, {retry: true});
+  return json(200, {secret: session.client_secret, pk: env.STRIPE_PUBLISHABLE_KEY});
+}
+
+// A payment only counts as paid once Stripe's signed webhook has been stored.
+export async function webhook(req, {stripe, store, env}) {
+  if (req.method !== 'POST') return json(405, {});
+  const raw = await req.text();
+  let evt;
+  try { evt = stripe.webhooks.constructEvent(raw, req.headers.get('stripe-signature'), env.STRIPE_WEBHOOK_SECRET); }
+  catch { return json(400, {}); }
+  const s = evt.data.object;
+  const live = mode(env) === 'live';
+  if (evt.livemode === live
+      && ['checkout.session.completed', 'checkout.session.async_payment_succeeded'].includes(evt.type)
+      && s.payment_status === 'paid' && s.metadata?.tml) {
+    await store.setJSON(s.id, {paid: true, at: evt.created, currency: s.currency, total: s.amount_total});
+  }
+  return json(200, {received: true});
+}
+
+export async function status(req, {store}) {
+  const id = new URL(req.url).searchParams.get('session_id') || '';
+  if (!SESSION.test(id)) return json(400, {});
+  const row = await store.get(id, {type: 'json'});
+  return json(200, {paid: row?.paid === true});
+}
+
+export function config(env) {
+  return json(200, {mode: mode(env)});
+}

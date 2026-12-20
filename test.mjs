@@ -1,0 +1,172 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {lineItems, tax, mode, pay, webhook, status} from './netlify/lib/core.mjs';
+import {validate, save, load, DEFAULT} from './netlify/lib/content.mjs';
+import {admin, media} from './netlify/lib/admin.mjs';
+import {issue, verify} from './netlify/lib/auth.mjs';
+
+const env = {STRIPE_MODE: 'test', STRIPE_SECRET_KEY: 'sk_test_x', STRIPE_PUBLISHABLE_KEY: 'pk_test_x', STRIPE_WEBHOOK_SECRET: 'whsec_x', TAX_MODE: 'none', ADMIN_PASSWORD: 'correct horse battery'};
+const site = 'https://shop.example.com';
+const post = (path, body, headers = {}) => new Request(site + path, {method: 'POST', body: typeof body === 'string' || body instanceof Blob ? body : JSON.stringify(body), headers: {origin: site, 'content-type': 'application/json', ...headers}});
+const nonce = '0f8fad5b-d9cb-469f-a165-70867728950e';
+const memStore = () => { const m = new Map(); return {m,
+  get: async (k, o) => m.has(k) ? (o?.type === 'json' ? JSON.parse(m.get(k)) : m.get(k)) : null,
+  setJSON: async (k, v) => m.set(k, JSON.stringify(v)), set: async (k, v, o) => m.set(k, {v, o}), delete: async k => m.delete(k),
+  getWithMetadata: async k => m.has(k) ? {data: await m.get(k).v.arrayBuffer(), metadata: m.get(k).o.metadata} : null};
+};
+const clone = x => JSON.parse(JSON.stringify(x));
+
+test('default content is valid and every payable service has every currency', () => {
+  const c = validate(DEFAULT);
+  assert.ok(c.offers.filter(o => o.kind === 'pay').length >= 3);
+  for (const o of c.offers.filter(o => o.kind !== 'quote')) for (const cur of c.currencies) assert.ok(o.prices[cur] > 0);
+  assert.ok(c.films.filter(f => f.yt).length >= 10);
+});
+
+test('validation rejects unsafe or broken content', () => {
+  const bad = [
+    c => { c.offers[0].image = 'javascript:alert(1)'; },
+    c => { c.offers[0].image = '/media/../../x'; },
+    c => { c.films[0].yt = '"><script>'; },
+    c => { c.offers[0].prices.SEK = 0; },
+    c => { c.offers[0].prices.SEK = 10.5; },
+    c => { c.offers[0].kind = 'free'; },
+    c => { c.offers[1].id = c.offers[0].id; },
+    c => { c.settings.email = 'nope'; },
+    c => { c.settings.youtube = 'http://x'; },
+    c => { c.films[0].title = ''; },
+  ];
+  for (const f of bad) { const c = clone(DEFAULT); f(c); assert.throws(() => validate(c)); }
+});
+
+test('line items use stored prices in the chosen currency', () => {
+  const items = lineItems({'race-edits': 1, 'driver-pack': 2}, 'sek');
+  const re = DEFAULT.offers.find(o => o.id === 'race-edits');
+  assert.equal(items[0].price_data.currency, 'sek');
+  assert.equal(items[0].price_data.unit_amount, re.prices.SEK * 100);
+  assert.equal(items[0].price_data.product_data.name, 'Race edits');
+  assert.equal(items[1].quantity, 2);
+  // a price edited in the admin is what the customer pays
+  const c = clone(DEFAULT); c.offers[0].prices.EUR = 175;
+  assert.equal(lineItems({'race-edits': 1}, 'EUR', c)[0].price_data.unit_amount, 17500);
+});
+
+test('rejects quote items, unknown ids, injected amounts, bad quantities and currencies', () => {
+  for (const bad of [{'race-edits': 1, cutdowns: 1}, {'social-media': 1}, {nope: 1}, {'race-edits': 1, amount: 2}, {'race-edits': 1.5}, {'race-edits': -1}, {'race-edits': 100}, {}, []]) assert.throws(() => lineItems(bad, 'EUR'));
+  assert.throws(() => lineItems({'race-edits': 1}, 'JPY'));
+});
+
+test('key mode guard', () => {
+  assert.equal(mode(env), 'test');
+  assert.throws(() => mode({...env, STRIPE_SECRET_KEY: 'sk_live_x'}));
+  assert.throws(() => mode({...env, STRIPE_MODE: 'live'}));
+  assert.throws(() => tax({TAX_MODE: 'maybe'}));
+});
+
+function fakeStripe(session = {}) {
+  const calls = [];
+  return {calls, checkout: {sessions: {create: async (p, o) => { calls.push([p, o]); return {status: 'open', livemode: false, client_secret: 'cs_secret', ...session}; }}}};
+}
+const content = async () => DEFAULT;
+
+test('pay creates an embedded session with an idempotency key and site return url', async () => {
+  const stripe = fakeStripe();
+  const res = await pay(post('/api/pay', {cart: {'race-edits': 1}, nonce, currency: 'USD'}), {stripe, env, content});
+  assert.equal(res.status, 200);
+  const [params, opts] = stripe.calls[0];
+  assert.equal(opts.idempotencyKey, 'tml-' + nonce);
+  assert.equal(params.ui_mode, 'embedded_page');
+  assert.ok(params.return_url.startsWith(site + '/shop.html?return=1&session_id={CHECKOUT_SESSION_ID}'));
+});
+
+test('pay refuses cross-site requests, quote carts and stale sessions', async () => {
+  const stripe = fakeStripe();
+  assert.equal((await pay(post('/api/pay', {cart: {'race-edits': 1}, nonce, currency: 'EUR'}, {origin: 'https://evil.example'}), {stripe, env, content})).status, 403);
+  assert.equal((await pay(post('/api/pay', {cart: {cutdowns: 1}, nonce, currency: 'EUR'}), {stripe, env, content})).status, 400);
+  assert.equal((await pay(post('/api/pay', {cart: {'race-edits': 1}, nonce, currency: 'EUR'}), {stripe: fakeStripe({status: 'expired'}), env, content})).status, 409);
+  assert.equal(stripe.calls.length, 0);
+});
+
+test('only a verified paid webhook marks the order paid', async () => {
+  const store = memStore();
+  const evt = (over = {}) => ({type: 'checkout.session.completed', livemode: false, created: 1, data: {object: {id: 'cs_test_abc', payment_status: 'paid', metadata: {tml: nonce}, ...over}}});
+  const stripe = e => ({webhooks: {constructEvent: (raw, sig) => { if (sig !== 'ok') throw Error('bad'); return e; }}});
+  const hook = (sig, e) => webhook(new Request(site + '/api/webhook', {method: 'POST', body: '{}', headers: {'stripe-signature': sig}}), {stripe: stripe(e), store, env});
+  const check = async () => (await (await status(new Request(site + '/api/status?session_id=cs_test_abc'), {store})).json()).paid;
+  assert.equal((await hook('forged', evt())).status, 400);
+  await hook('ok', evt({payment_status: 'unpaid'}));
+  await hook('ok', {...evt(), livemode: true});
+  assert.equal(await check(), false);
+  await hook('ok', evt());
+  assert.equal(await check(), true);
+});
+
+/* ---------- admin ---------- */
+const stores = () => ({content: memStore(), media: memStore(), admin: memStore()});
+const cookieOf = res => res.headers.get('set-cookie').split(';')[0];
+
+test('admin: login, wrong password, throttling', async () => {
+  const s = stores(), d = {env, stores: s, ip: '1.2.3.4'};
+  assert.equal((await admin(post('/api/admin/me', {}), d)).status, 401);
+  assert.equal((await admin(post('/api/admin/login', {password: 'wrong'}), d)).status, 401);
+  const ok = await admin(post('/api/admin/login', {password: env.ADMIN_PASSWORD}), d);
+  assert.equal(ok.status, 200);
+  const c = ok.headers.get('set-cookie');
+  assert.match(c, /HttpOnly/); assert.match(c, /Secure/); assert.match(c, /SameSite=Strict/);
+  assert.equal((await admin(post('/api/admin/me', {}, {cookie: cookieOf(ok)}), d)).status, 200);
+  for (let i = 0; i < 6; i++) await admin(post('/api/admin/login', {password: 'x' + i}), d);
+  assert.equal((await admin(post('/api/admin/login', {password: env.ADMIN_PASSWORD}), d)).status, 429);
+  // another IP is not locked out
+  assert.equal((await admin(post('/api/admin/login', {password: env.ADMIN_PASSWORD}), {...d, ip: '5.6.7.8'})).status, 200);
+});
+
+test('admin: cookie is tied to the password, expires, and cannot be forged', () => {
+  const ck = issue(env).split(';')[0];
+  const req = c => new Request(site, {headers: {cookie: c}});
+  assert.equal(verify(req(ck), env), true);
+  assert.equal(verify(req(ck), {...env, ADMIN_PASSWORD: 'another password!'}), false);
+  assert.equal(verify(req(ck), env, Date.now() + 13 * 3600e3), false);
+  const [name, val] = ck.split('='); const [body] = val.split('.');
+  const forged = Buffer.from(JSON.stringify({exp: Date.now() + 1e12})).toString('base64url');
+  assert.equal(verify(req(name + '=' + forged + '.' + val.split('.')[1]), env), false);
+  assert.equal(verify(req(name + '=' + body), env), false);
+});
+
+test('admin: refuses without password configured or from another site', async () => {
+  const s = stores();
+  assert.equal((await admin(post('/api/admin/login', {password: 'x'}), {env: {...env, ADMIN_PASSWORD: ''}, stores: s})).status, 503);
+  assert.equal((await admin(post('/api/admin/login', {password: env.ADMIN_PASSWORD}, {origin: 'https://evil.example'}), {env, stores: s})).status, 403);
+});
+
+test('admin: save validates, bumps revision, rejects stale saves; prices flow to checkout', async () => {
+  const s = stores(), d = {env, stores: s, ip: 'a'};
+  const ck = cookieOf(await admin(post('/api/admin/login', {password: env.ADMIN_PASSWORD}), d));
+  const me = await (await admin(post('/api/admin/me', {}, {cookie: ck}), d)).json();
+  const edit = clone(me.content); edit.offers[0].prices.SEK = 1990; edit.films[0].title = 'New title';
+  const r = await admin(post('/api/admin/save', edit, {cookie: ck}), d);
+  assert.equal(r.status, 200);
+  const stored = await load(s.content);
+  assert.equal(stored.rev, DEFAULT.rev + 1);
+  assert.equal(lineItems({'race-edits': 1}, 'SEK', stored)[0].price_data.unit_amount, 199000);
+  assert.equal((await admin(post('/api/admin/save', edit, {cookie: ck}), d)).status, 409); // stale rev
+  const broken = clone(stored); broken.offers[0].prices.SEK = -5;
+  const b = await admin(post('/api/admin/save', broken, {cookie: ck}), d);
+  assert.equal(b.status, 400); assert.match((await b.json()).error, /SEK/);
+  assert.equal((await admin(post('/api/admin/save', edit), d)).status, 401); // no cookie
+});
+
+test('admin: image upload accepts real images only and serves them back', async () => {
+  const s = stores(), d = {env, stores: s, ip: 'a'};
+  const ck = cookieOf(await admin(post('/api/admin/login', {password: env.ADMIN_PASSWORD}), d));
+  const jpg = new Blob([new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3])]);
+  const up = await admin(post('/api/admin/upload', jpg, {cookie: ck, 'content-type': 'image/jpeg'}), d);
+  const {path} = await up.json();
+  assert.match(path, /^\/media\/[a-f0-9]{24}$/);
+  const got = await media(new Request(site + path), d);
+  assert.equal(got.headers.get('content-type'), 'image/jpeg');
+  const html = new Blob(['<script>alert(1)</script>']);
+  assert.equal((await admin(post('/api/admin/upload', html, {cookie: ck, 'content-type': 'image/jpeg'}), d)).status, 415);
+  assert.equal((await media(new Request(site + '/media/../x'), d)).status, 404);
+  // the uploaded path is accepted as an image in content
+  const c = clone(DEFAULT); c.offers[0].image = path; assert.doesNotThrow(() => validate(c));
+});

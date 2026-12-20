@@ -1,0 +1,178 @@
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const IMAGES=['/assets/night.webp','/assets/grid.webp','/assets/dunne.webp','/assets/day.webp'];
+const KIND={pay:'Kortbetalning',monthly:'Månadspris',quote:'Offert'};
+let data=null,saved='',openId=null;
+
+/* ---------- api ---------- */
+async function api(action,body,raw){
+ const r=await fetch('/api/admin/'+action,{method:'POST',credentials:'same-origin',headers:raw?{'Content-Type':raw}:{'Content-Type':'application/json'},body:raw?body:JSON.stringify(body||{})});
+ let j={};try{j=await r.json()}catch{}
+ if(r.status===401&&action!=='login'){showLogin();throw Error('Du har loggats ut. Logga in igen.')}
+ if(!r.ok)throw Error(j.error||'Något gick fel ('+r.status+')');
+ return j;
+}
+function toast(msg,bad){const t=$('#toast');t.textContent=msg;t.classList.toggle('bad',!!bad);t.classList.add('on');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('on'),bad?5000:2600)}
+
+/* ---------- login ---------- */
+function showLogin(){$('#app').hidden=true;$('#login').hidden=false;$('#login input').focus()}
+$('#login form').onsubmit=async e=>{
+ e.preventDefault();const f=e.target,btn=$('button',f);btn.disabled=true;$('.err').textContent='';
+ try{await api('login',{password:f.password.value});f.reset();await start()}catch(err){$('.err').textContent=err.message}
+ btn.disabled=false;
+};
+$('#logout').onclick=async()=>{if(dirty()&&!confirm('Du har osparade ändringar. Logga ut ändå?'))return;await api('logout').catch(()=>{});location.reload()};
+async function start(){
+ const j=await api('me');data=j.content;saved=JSON.stringify(data);
+ $('#login').hidden=true;$('#app').hidden=false;render();
+}
+
+/* ---------- state ---------- */
+const dirty=()=>JSON.stringify(data)!==saved;
+function changed(){$('#savebar').hidden=!dirty()}
+addEventListener('beforeunload',e=>{if(data&&dirty()){e.preventDefault();e.returnValue=''}});
+$('#undo').onclick=()=>{data=JSON.parse(saved);openId=null;render();toast('Ändringarna ångrades')};
+$('#save').onclick=async()=>{
+ const b=$('#save');b.disabled=true;b.textContent='Sparar…';
+ try{const j=await api('save',data);data=j.content;saved=JSON.stringify(data);render();toast('Sparat ✓ Syns direkt på sidan')}
+ catch(err){toast(err.message,true)}
+ b.disabled=false;b.textContent='Spara';
+};
+
+/* ---------- tabs ---------- */
+$$('.tabs button').forEach(b=>b.onclick=()=>{
+ $$('.tabs button').forEach(x=>x.removeAttribute('aria-current'));b.setAttribute('aria-current','page');
+ $$('.tab').forEach(t=>t.hidden=t.id!=='t-'+b.dataset.tab);openId=null;render();scrollTo(0,0);
+});
+
+/* ---------- helpers ---------- */
+const slug=s=>(s||'').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,40)||'item';
+function uniqueId(base,list){let id=slug(base),n=2;while(list.some(x=>x.id===id))id=slug(base)+'-'+n++;return id}
+function ytParse(v){
+ v=(v||'').trim();if(/^[A-Za-z0-9_-]{11}$/.test(v))return {id:v};
+ try{const u=new URL(v);const h=u.hostname.replace(/^www\.|^m\./,'');
+  if(h==='youtu.be')return {id:u.pathname.slice(1,12)};
+  if(h.endsWith('youtube.com')||h.endsWith('youtube-nocookie.com')){
+   const m=u.pathname.match(/^\/(shorts|embed|live)\/([A-Za-z0-9_-]{11})/);if(m)return {id:m[2],short:m[1]==='shorts'};
+   const q=u.searchParams.get('v');if(q)return {id:q};
+  }}catch{}
+ return null;
+}
+const filmThumb=f=>f.cover||(f.yt?'https://i.ytimg.com/vi/'+f.yt+'/'+(f.short?'oardefault':'hqdefault')+'.jpg':'');
+function move(list,i,d){const j=i+d;if(j<0||j>=list.length)return;[list[i],list[j]]=[list[j],list[i]];render();changed()}
+
+/* image upload, resized in the phone before sending */
+function pickImage(){return new Promise(ok=>{const p=$('#picker');p.value='';p.onchange=()=>ok(p.files[0]||null);p.click()})}
+async function uploadImage(){
+ const file=await pickImage();if(!file)return null;
+ toast('Laddar upp bild…');
+ const img=await createImageBitmap(file).catch(()=>null);if(!img){toast('Kunde inte läsa bilden',true);return null}
+ const k=Math.min(1,1600/Math.max(img.width,img.height)),c=document.createElement('canvas');
+ c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+ const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.86));
+ try{const j=await api('upload',blob,'image/jpeg');toast('Bild uppladdad – glöm inte att spara');return j.path}catch(err){toast(err.message,true);return null}
+}
+
+/* ---------- films ---------- */
+function renderFilms(){
+ const cats=[...new Set(data.films.map(f=>f.cat))];
+ $('#films').innerHTML=data.films.map((f,i)=>{
+  const open=openId==='f:'+f.id,th=filmThumb(f);
+  return '<div class="card'+(f.yt?'':' dim')+'" data-i="'+i+'"><div class="sum" data-open="f:'+esc(f.id)+'"><span class="th'+(f.short?' v':'')+'" style="background-image:url(\''+esc(th)+'\')"></span><span class="meta"><strong>'+esc(f.title||'Ny film')+'</strong><small>'+esc(f.cat)+(f.time?' · '+esc(f.time):'')+'</small>'+(f.short?'<span class="tag">Short</span>':'')+(f.yt?'':'<span class="tag warn">Saknar länk – visas inte</span>')+'</span><span aria-hidden="true">'+(open?'▴':'▾')+'</span></div>'+
+  (open?'<div class="edit">'+
+   '<label class="f"><span>YouTube-länk</span><input data-k="ytlink" inputmode="url" placeholder="Klistra in länken från YouTube" value="'+esc(f.yt?(f.short?'https://youtube.com/shorts/':'https://youtu.be/')+f.yt:'')+'"><small>Fungerar med vanliga länkar, Shorts-länkar och youtu.be.</small></label>'+
+   '<label class="f"><span>Titel</span><input data-k="title" maxlength="120" value="'+esc(f.title)+'"></label>'+
+   '<div class="row2"><label class="f"><span>Kategori</span><input data-k="cat" maxlength="30" list="cats" value="'+esc(f.cat)+'"></label><label class="f"><span>Längd (valfritt)</span><input data-k="time" placeholder="0:45" maxlength="8" value="'+esc(f.time)+'"></label></div>'+
+   '<label class="f" style="display:flex;gap:10px;align-items:center"><input type="checkbox" data-k="short" style="width:22px;height:22px" '+(f.short?'checked':'')+'><span style="margin:0">Det är en Short (stående video)</span></label>'+
+   '<div class="f"><span>Omslagsbild</span><div class="cover"><span class="th'+(f.short?' v':'')+'" style="background-image:url(\''+esc(th)+'\')"></span><div class="acts"><button class="b ghost s" data-act="cover">Ladda upp egen</button>'+(f.cover?'<button class="b ghost s" data-act="nocover">Använd YouTubes</button>':'')+'</div></div></div>'+
+   '<div class="acts"><button class="icon" data-act="up" '+(i?'':'disabled')+' aria-label="Flytta upp">▲</button><button class="icon" data-act="down" '+(i<data.films.length-1?'':'disabled')+' aria-label="Flytta ner">▼</button><span class="sp"></span><button class="b danger s" data-act="del">Ta bort</button></div>'+
+  '</div>':'')+'</div>';
+ }).join('')+'<datalist id="cats">'+cats.map(c=>'<option value="'+esc(c)+'">').join('')+'</datalist>';
+}
+$('#addFilm').onclick=()=>{
+ const f={id:uniqueId('film-'+Date.now().toString(36),data.films),cat:data.films[0]?.cat||'Formula 1',title:'',yt:'',short:false,time:'',cover:''};
+ data.films.unshift(f);openId='f:'+f.id;render();changed();setTimeout(()=>$('#films [data-k=ytlink]')?.focus(),50);
+};
+$('#films').addEventListener('input',e=>{
+ const card=e.target.closest('[data-i]'),f=data.films[card.dataset.i],k=e.target.dataset.k;if(!k)return;
+ if(k==='ytlink'){const p=ytParse(e.target.value);e.target.style.borderColor=e.target.value&&!p?'var(--bad)':'';if(p){f.yt=p.id;if(p.short!==undefined)f.short=p.short;}else if(!e.target.value)f.yt='';refreshSum(card,f)}
+ else if(k==='short'){f.short=e.target.checked;refreshSum(card,f)}
+ else {f[k]=e.target.value;refreshSum(card,f)}
+ changed();
+});
+function refreshSum(card,f){
+ const th=filmThumb(f);$$('.th',card).forEach(t=>{t.style.backgroundImage="url('"+th+"')";t.classList.toggle('v',f.short)});
+ $('.meta strong',card).textContent=f.title||'Ny film';
+ $('.meta small',card).textContent=f.cat+(f.time?' · '+f.time:'');
+ card.classList.toggle('dim',!f.yt);
+ $$('.tag',card).forEach(t=>t.remove());
+ $('.meta',card).insertAdjacentHTML('beforeend',(f.short?'<span class="tag">Short</span>':'')+(f.yt?'':'<span class="tag warn">Saknar länk – visas inte</span>'));
+}
+$('#films').addEventListener('click',async e=>{
+ const o=e.target.closest('[data-open]');if(o){openId=openId===o.dataset.open?null:o.dataset.open;render();return}
+ const a=e.target.closest('[data-act]');if(!a)return;
+ const i=+a.closest('[data-i]').dataset.i,f=data.films[i];
+ if(a.dataset.act==='up')move(data.films,i,-1);
+ if(a.dataset.act==='down')move(data.films,i,1);
+ if(a.dataset.act==='del'&&confirm('Ta bort ”'+(f.title||'filmen')+'”?')){data.films.splice(i,1);openId=null;render();changed()}
+ if(a.dataset.act==='cover'){const p=await uploadImage();if(p){f.cover=p;render();changed()}}
+ if(a.dataset.act==='nocover'){f.cover='';render();changed()}
+});
+
+/* ---------- offers ---------- */
+function renderOffers(){
+ $('#offers').innerHTML=data.offers.map((o,i)=>{
+  const open=openId==='o:'+o.id;
+  const price=o.prices?(o.kind==='monthly'?'från ':'')+o.prices.EUR+' € · '+o.prices.SEK+' kr':'Pris på förfrågan';
+  return '<div class="card" data-i="'+i+'"><div class="sum" data-open="o:'+esc(o.id)+'"><span class="th" style="background-image:url(\''+esc(o.image)+'\')"></span><span class="meta"><strong>'+esc(o.name||'Ny tjänst')+'</strong><small>'+esc(price)+'</small><span class="tag'+(o.kind==='pay'?' pay':'')+'">'+KIND[o.kind]+'</span></span><span aria-hidden="true">'+(open?'▴':'▾')+'</span></div>'+
+  (open?'<div class="edit">'+
+   '<label class="f"><span>Namn</span><input data-k="name" maxlength="60" value="'+esc(o.name)+'"></label>'+
+   '<label class="f"><span>Beskrivning</span><textarea data-k="text" maxlength="400" rows="4">'+esc(o.text)+'</textarea></label>'+
+   '<label class="f"><span>Typ</span><select data-k="kind">'+Object.entries(KIND).map(([k,v])=>'<option value="'+k+'"'+(o.kind===k?' selected':'')+'>'+v+'</option>').join('')+'</select></label>'+
+   (o.kind!=='quote'?'<div class="f"><span>Priser'+(o.kind==='monthly'?' per månad (från)':'')+' – hela belopp, inkl. moms</span><div class="prices">'+data.currencies.map(c=>'<label><span>'+c+'</span><input inputmode="numeric" data-price="'+c+'" value="'+(o.prices?.[c]??'')+'"></label>').join('')+'</div><div class="acts" style="margin-top:10px"><button class="b ghost s" data-act="calc">Räkna från EUR</button></div></div>':'')+
+   '<div class="f"><span>Bild</span><div class="pics">'+[...new Set([...IMAGES,o.image])].map(src=>'<button data-img="'+esc(src)+'" aria-pressed="'+(o.image===src)+'" style="background-image:url(\''+esc(src)+'\')" aria-label="Välj bild"></button>').join('')+'<button class="up" data-act="img">+ Egen<br>bild</button></div></div>'+
+   '<div class="acts"><button class="icon" data-act="up" '+(i?'':'disabled')+' aria-label="Flytta upp">▲</button><button class="icon" data-act="down" '+(i<data.offers.length-1?'':'disabled')+' aria-label="Flytta ner">▼</button><span class="sp"></span><button class="b danger s" data-act="del">Ta bort</button></div>'+
+  '</div>':'')+'</div>';
+ }).join('');
+}
+function roundPrice(c,v){const x=v*data.rates[c];if(['SEK','NOK','DKK'].includes(c))return Math.max(10,Math.round(x/10)*10);return x>=100?Math.round(x/5)*5:Math.max(1,Math.round(x))}
+$('#addOffer').onclick=()=>{
+ const o={id:uniqueId('service-'+Date.now().toString(36),data.offers),name:'',kind:'quote',text:'',image:IMAGES[0]};
+ data.offers.push(o);openId='o:'+o.id;render();changed();setTimeout(()=>$('#offers .card:last-child [data-k=name]')?.focus(),50);
+};
+$('#offers').addEventListener('input',e=>{
+ const card=e.target.closest('[data-i]'),o=data.offers[card.dataset.i];
+ if(e.target.dataset.price){const v=e.target.value.replace(/\D/g,'');e.target.value=v;o.prices[e.target.dataset.price]=v?+v:null}
+ else if(e.target.dataset.k==='kind'){o.kind=e.target.value;if(o.kind==='quote')delete o.prices;else if(!o.prices)o.prices=Object.fromEntries(data.currencies.map(c=>[c,null]));render()}
+ else if(e.target.dataset.k){o[e.target.dataset.k]=e.target.value;$('.meta strong',card).textContent=o.name||'Ny tjänst'}
+ changed();
+});
+$('#offers').addEventListener('click',async e=>{
+ const op=e.target.closest('[data-open]');if(op){openId=openId===op.dataset.open?null:op.dataset.open;render();return}
+ const card=e.target.closest('[data-i]');if(!card)return;
+ const i=+card.dataset.i,o=data.offers[i];
+ const pic=e.target.closest('[data-img]');if(pic){o.image=pic.dataset.img;render();changed();return}
+ const a=e.target.closest('[data-act]');if(!a)return;
+ if(a.dataset.act==='calc'){const eur=o.prices?.EUR;if(!eur){toast('Fyll i EUR-priset först',true);return}data.currencies.forEach(c=>{if(c!=='EUR')o.prices[c]=roundPrice(c,eur)});render();changed();toast('Priserna räknades om – kolla och spara')}
+ if(a.dataset.act==='img'){const p=await uploadImage();if(p){o.image=p;render();changed()}}
+ if(a.dataset.act==='up')move(data.offers,i,-1);
+ if(a.dataset.act==='down')move(data.offers,i,1);
+ if(a.dataset.act==='del'&&confirm('Ta bort ”'+(o.name||'tjänsten')+'”?')){data.offers.splice(i,1);openId=null;render();changed()}
+});
+
+/* ---------- settings ---------- */
+function renderSettings(){
+ $$('[data-s]').forEach(el=>el.value=data.settings[el.dataset.s]||'');
+ $('#rates').innerHTML=data.currencies.filter(c=>c!=='EUR').map(c=>'<label class="f" style="margin:0"><span>1 EUR i '+c+'</span><input inputmode="decimal" data-rate="'+c+'" value="'+data.rates[c]+'"></label>').join('');
+ $('#savedAt').textContent=data.savedAt?'Senast sparat '+new Date(data.savedAt).toLocaleString('sv-SE'):'';
+}
+$('#t-settings').addEventListener('input',e=>{
+ if(e.target.dataset.s)data.settings[e.target.dataset.s]=e.target.value;
+ if(e.target.dataset.rate){const v=parseFloat(e.target.value.replace(',','.'));if(v>0)data.rates[e.target.dataset.rate]=v}
+ changed();
+});
+
+function render(){renderFilms();renderOffers();renderSettings();changed()}
+
+/* ---------- boot ---------- */
+start().catch(err=>{showLogin();if(!/Logga in/.test(err.message))$('.err').textContent=err.message});

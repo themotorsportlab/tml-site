@@ -1,0 +1,65 @@
+<!doctype html><html lang="sv"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Admin | The Motorsport Lab</title><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#09090a">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%2309090a'/%3E%3Cpath d='M38 50 52 14h-7L31 50z' fill='%23ff6a2b'/%3E%3Cpath d='M12 18h22l-2 6h-8l-8 26h-7l8-26h-7z' fill='%23f3ede3'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/assets/admin.css">
+</head><body>
+
+<section id="login" hidden>
+ <form class="loginbox">
+  <div class="logo">TML<i>/</i></div>
+  <p class="k">Adminpanel</p>
+  <label class="f"><span>Lösenord</span><input type="password" name="password" autocomplete="current-password" required></label>
+  <button class="b primary">Logga in</button>
+  <p class="err" role="alert"></p>
+ </form>
+</section>
+
+<section id="app" hidden>
+ <header class="top">
+  <div class="logo">TML<i>/</i> <small>Admin</small></div>
+  <a class="b ghost s" href="/" target="_blank" rel="noopener">Visa sidan ↗</a>
+  <button class="b ghost s" id="logout">Logga ut</button>
+ </header>
+
+ <main>
+  <div class="tab" id="t-films">
+   <div class="h"><h1>Filmer</h1><button class="b primary s" id="addFilm">+ Ny film</button></div>
+   <p class="hint">Filmer utan YouTube-länk visas inte på sidan. Ordningen här är ordningen på sidan, och den första vanliga filmen (inte Short) visas stort på startsidan.</p>
+   <div id="films" class="list"></div>
+  </div>
+
+  <div class="tab" id="t-offers" hidden>
+   <div class="h"><h1>Tjänster &amp; priser</h1><button class="b primary s" id="addOffer">+ Ny tjänst</button></div>
+   <p class="hint"><b>Kortbetalning</b>: kunden betalar direkt med kort. <b>Månadspris</b>: visas som ”från”-pris, går via offert. <b>Offert</b>: inget pris visas.</p>
+   <div id="offers" class="list"></div>
+  </div>
+
+  <div class="tab" id="t-settings" hidden>
+   <div class="h"><h1>Inställningar</h1></div>
+   <div class="card open">
+    <label class="f"><span>E-post (dit offerter och frågor går)</span><input data-s="email" type="email"></label>
+    <label class="f"><span>YouTube-kanal</span><input data-s="youtube" type="url" placeholder="https://"></label>
+    <label class="f"><span>TikTok</span><input data-s="tiktok" type="url" placeholder="https://"></label>
+    <label class="f"><span>Text på startsidan</span><textarea data-s="heroText" rows="3" maxlength="240"></textarea></label>
+    <label class="f"><span>Text om studion</span><textarea data-s="studioText" rows="3" maxlength="240"></textarea></label>
+   </div>
+   <h2>Växelkurser</h2>
+   <p class="hint">Används bara av knappen ”Räkna från EUR” på tjänsterna. Kunderna betalar alltid exakt de priser du har sparat.</p>
+   <div class="card open rates" id="rates"></div>
+   <p class="hint small" id="savedAt"></p>
+  </div>
+ </main>
+
+ <div class="savebar" id="savebar" hidden><span>Osparade ändringar</span><button class="b ghost s" id="undo">Ångra</button><button class="b primary s" id="save">Spara</button></div>
+
+ <nav class="tabs">
+  <button data-tab="films" aria-current="page"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M10 9l5 3-5 3z"/></svg>Filmer</button>
+  <button data-tab="offers"><svg viewBox="0 0 24 24"><path d="M3 4h2.5l2.2 11h11l2-8H6.3"/><circle cx="9.5" cy="19.5" r="1.2"/><circle cx="17.5" cy="19.5" r="1.2"/></svg>Tjänster</button>
+  <button data-tab="settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1"/></svg>Inställningar</button>
+ </nav>
+</section>
+
+<div class="toast" id="toast" role="status"></div>
+<input type="file" id="picker" accept="image/*" hidden>
+<script src="/assets/admin.js"></script>
+</body></html>
