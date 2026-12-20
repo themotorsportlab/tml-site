@@ -89,7 +89,10 @@ export async function pay(req, {stripe, env, content, store}) {
   try {
     session = await stripe.checkout.sessions.create({
       ui_mode: 'embedded_page', mode: 'payment',
-      line_items, automatic_tax: tax(env),
+      line_items,
+      // Only send automatic_tax when turned on: accounts with Stripe Managed Payments
+      // handle tax themselves and reject automatic_tax[enabled]=false.
+      ...(tax(env).enabled ? {automatic_tax: {enabled: true}} : {}),
       billing_address_collection: 'auto',
       ...(discount ? {discounts: [{coupon: await couponFor(stripe, discount)}]} : {}),
       metadata: {tml: nonce, ...(discount ? {code: discount.code} : {})},
