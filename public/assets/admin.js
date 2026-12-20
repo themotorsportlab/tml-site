@@ -33,7 +33,7 @@ $('#login form').onsubmit=async e=>{
 $('#logout').onclick=async()=>{if(dirty()&&!confirm('Du har osparade ändringar. Logga ut ändå?'))return;await api('logout').catch(()=>{});location.reload()};
 async function start(){
  const j=await api('me');data=j.content;uses=j.uses||{};
- data.campaign||={active:false,name:'',percent:10,from:'',until:''};data.codes||=[];
+ data.campaign||={active:false,name:'',percent:10,from:'',until:''};data.codes||=[];data.settings.payMethods||=['visa','mastercard','amex','applepay','googlepay'];
  saved=JSON.stringify(data);
  $('#login').hidden=true;$('#app').hidden=false;render();
 }
@@ -179,12 +179,16 @@ $('#offers').addEventListener('click',async e=>{
 });
 
 /* ---------- settings ---------- */
+const PMS=[['visa','Visa'],['mastercard','Mastercard'],['amex','American Express'],['applepay','Apple Pay'],['googlepay','Google Pay'],['klarna','Klarna'],['paypal','PayPal'],['link','Link (Stripe)']];
 function renderSettings(){
+ const on=data.settings.payMethods||[];
+ $('#paymethods').innerHTML=PMS.map(([k,l])=>'<label class="toggle"><span>'+l+'</span><input type="checkbox" data-pm="'+k+'" '+(on.includes(k)?'checked':'')+'></label>').join('');
  $$('[data-s]').forEach(el=>el.value=data.settings[el.dataset.s]||'');
  $('#rates').innerHTML=data.currencies.filter(c=>c!=='EUR').map(c=>'<label class="f" style="margin:0"><span>1 EUR i '+c+'</span><input inputmode="decimal" data-rate="'+c+'" value="'+data.rates[c]+'"></label>').join('');
  $('#savedAt').textContent=data.savedAt?'Senast sparat '+new Date(data.savedAt).toLocaleString('sv-SE'):'';
 }
 $('#t-settings').addEventListener('input',e=>{
+ if(e.target.dataset.pm){const k=e.target.dataset.pm,l=data.settings.payMethods||=[];if(e.target.checked){if(!l.includes(k))l.push(k)}else data.settings.payMethods=l.filter(x=>x!==k);data.settings.payMethods.sort((a,b)=>PMS.findIndex(p=>p[0]===a)-PMS.findIndex(p=>p[0]===b))}
  if(e.target.dataset.s)data.settings[e.target.dataset.s]=e.target.value;
  if(e.target.dataset.rate){const v=parseFloat(e.target.value.replace(',','.'));if(v>0)data.rates[e.target.dataset.rate]=v}
  changed();

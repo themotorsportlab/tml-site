@@ -5,7 +5,14 @@
   "youtube": "https://www.youtube.com/@themotorsportlab-tv",
   "tiktok": "https://www.tiktok.com/@themotorsportlab",
   "heroText": "Independent racing films and technical explainers, plus a creative studio for drivers and teams.",
-  "studioText": "Video, graphics and sponsor materials for drivers and teams. Fixed-price packages you can book today."
+  "studioText": "Video, graphics and sponsor materials for drivers and teams. Fixed-price packages you can book today.",
+  "payMethods": [
+   "visa",
+   "mastercard",
+   "amex",
+   "applepay",
+   "googlepay"
+  ]
  },
  "currencies": [
   "EUR",

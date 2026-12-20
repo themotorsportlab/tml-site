@@ -33,7 +33,7 @@ function renderPackages(){
  const el=$('#packages');if(!el)return;
  const list=offers.filter(o=>o.kind==='pay'),n=String(list.length).padStart(2,'0');
  el.style.setProperty('--cols',Math.min(3,list.length||1));
- el.innerHTML=list.map((o,i)=>'<article class="pkg rv" style="--d:'+(i%3*.1)+'s;--shot:url(\''+esc(o.image)+'\')"><div class="num"><span>'+String(i+1).padStart(2,'0')+' / '+n+'</span><em>Fixed price</em></div><h3>'+esc(o.name)+'</h3><p>'+esc(o.text)+'</p><div class="price"><span class="v"><span data-price="'+esc(o.id)+'">'+priceHTML(o.id)+'</span><small>Secure card payment</small></span><button class="btn primary" data-add="'+esc(o.id)+'">Add <span class="arr">→</span></button></div></article>').join('');
+ el.innerHTML=list.map((o,i)=>'<article class="pkg rv" style="--d:'+(i%3*.1)+'s;--shot:url(\''+esc(o.image)+'\')"><div class="num"><span>'+String(i+1).padStart(2,'0')+' / '+n+'</span><em>Fixed price</em></div><h3>'+esc(o.name)+'</h3><p>'+esc(o.text)+'</p><div class="price"><span class="v"><span data-price="'+esc(o.id)+'">'+priceHTML(o.id)+'</span><small class="paywith" data-paywith></small></span><button class="btn primary" data-add="'+esc(o.id)+'">Add <span class="arr">→</span></button></div></article>').join('');
  reveal(el);
 }
 function renderQuotes(){
@@ -43,7 +43,14 @@ function renderQuotes(){
  el.innerHTML=offers.filter(o=>o.kind!=='pay').map(o=>'<div class="qrow rv"><span class="mono">'+String(++n).padStart(2,'0')+'</span><h3>'+esc(o.name)+'</h3><p>'+esc(o.text)+'</p><div class="side"><small data-price="'+esc(o.id)+'">'+priceHTML(o.id)+'</small><button class="addq" data-add="'+esc(o.id)+'">Add to quote +</button></div></div>').join('');
  reveal(el);
 }
-function refreshPrices(){$$('[data-price]').forEach(el=>el.innerHTML=priceHTML(el.dataset.price));renderCart()}
+const PM={visa:'VISA',mastercard:'Mastercard',amex:'AMEX',applepay:'Apple Pay',googlepay:'Google Pay',klarna:'Klarna',paypal:'PayPal',link:'Link'};
+const PM_LABEL={visa:'Visa',mastercard:'Mastercard',amex:'American Express',applepay:'Apple Pay',googlepay:'Google Pay',klarna:'Klarna',paypal:'PayPal',link:'Link'};
+function payChips(){
+ const list=(C?.settings?.payMethods||[]);
+ const html=payReady&&list.length?'<span class="pm" aria-label="Accepted: '+list.map(m=>PM_LABEL[m]).join(', ')+'">'+list.map(m=>'<i class="pm-'+m+'">'+PM[m]+'</i>').join('')+'</span>':'Secure card payment';
+ $$('[data-paywith]').forEach(el=>el.innerHTML=html);
+}
+function refreshPrices(){payChips();$$('[data-price]').forEach(el=>el.innerHTML=priceHTML(el.dataset.price));renderCart()}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-add]');if(b)add(b.dataset.add)});
 document.addEventListener('currency',refreshPrices);
 
@@ -180,6 +187,7 @@ async function confirmReturn(){
  refreshPrices();
  try{const c=await (await fetch('/api/config')).json();mode=c.mode;payReady=mode==='test'||mode==='live'}catch{payReady=false}
  if(mode==='test'){document.body.classList.add('sandbox');$('.notice')?.classList.add('on')}
+ payChips();
  renderCart();confirmReturn();
  if(location.hash==='#cart'){history.replaceState(null,'',location.pathname);openCart()}
 })();

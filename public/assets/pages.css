@@ -202,3 +202,12 @@ s{color:var(--mute);text-decoration-thickness:1.5px;font-weight:400}
 .promo span{border-bottom:1px solid rgba(255,255,255,.6)}
 body.has-promo .phero{padding-top:clamp(180px,22vw,260px)}
 @media (max-width:600px){.promo{font-size:10.5px;padding:7px 14px;gap:6px}.promo span{display:none}}
+
+/* accepted payment methods (text marks, not brand logos) */
+.paywith{margin-top:10px!important}
+.pm{display:flex;flex-wrap:wrap;gap:5px}
+.pm i{font:700 9.5px/1 var(--sans);font-style:normal;letter-spacing:.04em;text-transform:none;color:var(--ivory);border:1px solid var(--line2);border-radius:3px;padding:4px 6px;background:rgba(243,237,227,.04);white-space:nowrap}
+.pm .pm-visa{font-style:italic;font-weight:800;letter-spacing:.06em}
+/* make Shop easy to spot in the menu */
+nav.links a[href="/shop.html"]{color:var(--accent)}
+nav.links a[href="/shop.html"]::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--accent);margin-right:8px;vertical-align:2px}

@@ -3,6 +3,7 @@ import DEFAULT from '../../public/content.json' with {type: 'json'};
 export {DEFAULT};
 
 export const CURRENCIES = ['EUR', 'SEK', 'USD', 'GBP', 'NOK', 'DKK', 'CAD', 'AUD'];
+export const PAY_METHODS = ['visa', 'mastercard', 'amex', 'applepay', 'googlepay', 'klarna', 'paypal', 'link'];
 const KINDS = ['pay', 'monthly', 'quote'];
 const SLUG = /^[a-z0-9][a-z0-9-]{0,59}$/;
 const YT = /^[A-Za-z0-9_-]{11}$/;
@@ -52,6 +53,7 @@ export function validate(input) {
     tiktok: url(s.tiktok, 'TikTok-länk'),
     heroText: str(s.heroText, 240, 'Text på startsidan'),
     studioText: str(s.studioText, 240, 'Text om studion'),
+    payMethods: [...new Set(Array.isArray(s.payMethods) ? s.payMethods : [])].filter(m => PAY_METHODS.includes(m)),
   };
   if (!EMAIL.test(settings.email)) throw Error('E-postadressen ser fel ut');
 
