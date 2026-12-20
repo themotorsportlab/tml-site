@@ -2,7 +2,16 @@ const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelecto
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const IMAGES=['/assets/night.webp','/assets/grid.webp','/assets/dunne.webp','/assets/day.webp'];
 const KIND={pay:'Kortbetalning',monthly:'Månadspris',quote:'Offert'};
-let data=null,saved='',openId=null;
+let data=null,saved='',openId=null,uses={};
+const todaySE=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Stockholm',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+const fmt=v=>v==null||v===''?'':String(v).replace('.',',');
+function parseMoney(v){v=String(v).trim().replace(/\s/g,'').replace(',','.');if(!v)return null;if(!/^\d+(\.\d{0,2})?$/.test(v))return NaN;return Math.round(parseFloat(v)*100)/100}
+function periodStatus(p,active=true){
+ if(!active)return ['off','Avstängd'];const d=todaySE();
+ if(p.from&&d<p.from)return ['wait','Startar '+p.from];
+ if(p.until&&d>p.until)return ['off','Avslutad '+p.until];
+ return ['on','Pågår nu'+(p.until?' · till och med '+p.until:'')];
+}
 
 /* ---------- api ---------- */
 async function api(action,body,raw){
@@ -23,7 +32,9 @@ $('#login form').onsubmit=async e=>{
 };
 $('#logout').onclick=async()=>{if(dirty()&&!confirm('Du har osparade ändringar. Logga ut ändå?'))return;await api('logout').catch(()=>{});location.reload()};
 async function start(){
- const j=await api('me');data=j.content;saved=JSON.stringify(data);
+ const j=await api('me');data=j.content;uses=j.uses||{};
+ data.campaign||={active:false,name:'',percent:10,from:'',until:''};data.codes||=[];
+ saved=JSON.stringify(data);
  $('#login').hidden=true;$('#app').hidden=false;render();
 }
 
@@ -123,26 +134,32 @@ $('#films').addEventListener('click',async e=>{
 function renderOffers(){
  $('#offers').innerHTML=data.offers.map((o,i)=>{
   const open=openId==='o:'+o.id;
-  const price=o.prices?(o.kind==='monthly'?'från ':'')+o.prices.EUR+' € · '+o.prices.SEK+' kr':'Pris på förfrågan';
-  return '<div class="card" data-i="'+i+'"><div class="sum" data-open="o:'+esc(o.id)+'"><span class="th" style="background-image:url(\''+esc(o.image)+'\')"></span><span class="meta"><strong>'+esc(o.name||'Ny tjänst')+'</strong><small>'+esc(price)+'</small><span class="tag'+(o.kind==='pay'?' pay':'')+'">'+KIND[o.kind]+'</span></span><span aria-hidden="true">'+(open?'▴':'▾')+'</span></div>'+
+  const price=o.prices?(o.kind==='monthly'?'från ':'')+fmt(o.prices.EUR)+' € · '+fmt(o.prices.SEK)+' kr':'Pris på förfrågan';
+  const saleOn=o.sale&&o.sale.percent&&periodStatus(o.sale)[0]==='on';
+  return '<div class="card" data-i="'+i+'"><div class="sum" data-open="o:'+esc(o.id)+'"><span class="th" style="background-image:url(\''+esc(o.image)+'\')"></span><span class="meta"><strong>'+esc(o.name||'Ny tjänst')+'</strong><small>'+esc(price)+'</small><span class="tag'+(o.kind==='pay'?' pay':'')+'">'+KIND[o.kind]+'</span>'+(o.sale&&o.sale.percent?'<span class="tag sale">Rea −'+o.sale.percent+'%'+(saleOn?'':' (ej aktiv)')+'</span>':'')+'</span><span aria-hidden="true">'+(open?'▴':'▾')+'</span></div>'+
   (open?'<div class="edit">'+
    '<label class="f"><span>Namn</span><input data-k="name" maxlength="60" value="'+esc(o.name)+'"></label>'+
    '<label class="f"><span>Beskrivning</span><textarea data-k="text" maxlength="400" rows="4">'+esc(o.text)+'</textarea></label>'+
    '<label class="f"><span>Typ</span><select data-k="kind">'+Object.entries(KIND).map(([k,v])=>'<option value="'+k+'"'+(o.kind===k?' selected':'')+'>'+v+'</option>').join('')+'</select></label>'+
-   (o.kind!=='quote'?'<div class="f"><span>Priser'+(o.kind==='monthly'?' per månad (från)':'')+' – hela belopp, inkl. moms</span><div class="prices">'+data.currencies.map(c=>'<label><span>'+c+'</span><input inputmode="numeric" data-price="'+c+'" value="'+(o.prices?.[c]??'')+'"></label>').join('')+'</div><div class="acts" style="margin-top:10px"><button class="b ghost s" data-act="calc">Räkna från EUR</button></div></div>':'')+
+   (o.kind!=='quote'?'<div class="f"><span>Ordinarie pris'+(o.kind==='monthly'?' per månad (från)':'')+' – inkl. moms, t.ex. 99,90</span><div class="prices">'+data.currencies.map(c=>'<label><span>'+c+'</span><input inputmode="decimal" data-price="'+c+'" value="'+fmt(o.prices?.[c])+'"></label>').join('')+'</div><div class="acts" style="margin-top:10px"><button class="b ghost s" data-act="calc">Räkna från EUR</button></div></div>'+
+   '<div class="sub"><strong>Rea på den här tjänsten</strong>'+(o.sale&&o.sale.percent?'<p class="status '+periodStatus(o.sale)[0]+'">'+periodStatus(o.sale)[1]+'</p>':'')+
+   '<div class="row2"><label class="f"><span>Rabatt i %</span><input inputmode="numeric" data-sale="percent" placeholder="t.ex. 20" value="'+(o.sale?.percent||'')+'"></label><div></div></div>'+
+   '<div class="row2"><label class="f"><span>Från (valfritt)</span><input type="date" data-sale="from" value="'+(o.sale?.from||'')+'"></label><label class="f"><span>Till och med (valfritt)</span><input type="date" data-sale="until" value="'+(o.sale?.until||'')+'"></label></div>'+
+   (o.sale&&o.sale.percent?'<button class="b ghost s" data-act="nosale">Ta bort rea</button>':'')+'</div>':'')+
    '<div class="f"><span>Bild</span><div class="pics">'+[...new Set([...IMAGES,o.image])].map(src=>'<button data-img="'+esc(src)+'" aria-pressed="'+(o.image===src)+'" style="background-image:url(\''+esc(src)+'\')" aria-label="Välj bild"></button>').join('')+'<button class="up" data-act="img">+ Egen<br>bild</button></div></div>'+
    '<div class="acts"><button class="icon" data-act="up" '+(i?'':'disabled')+' aria-label="Flytta upp">▲</button><button class="icon" data-act="down" '+(i<data.offers.length-1?'':'disabled')+' aria-label="Flytta ner">▼</button><span class="sp"></span><button class="b danger s" data-act="del">Ta bort</button></div>'+
   '</div>':'')+'</div>';
  }).join('');
 }
-function roundPrice(c,v){const x=v*data.rates[c];if(['SEK','NOK','DKK'].includes(c))return Math.max(10,Math.round(x/10)*10);return x>=100?Math.round(x/5)*5:Math.max(1,Math.round(x))}
+function roundPrice(c,v){const x=v*data.rates[c];if(['SEK','NOK','DKK'].includes(c))return Math.max(10,Math.round(x/10)*10);if(x>=100)return Math.round(x/5)*5;return Math.max(1,Math.round(x*10)/10)}
 $('#addOffer').onclick=()=>{
  const o={id:uniqueId('service-'+Date.now().toString(36),data.offers),name:'',kind:'quote',text:'',image:IMAGES[0]};
  data.offers.push(o);openId='o:'+o.id;render();changed();setTimeout(()=>$('#offers .card:last-child [data-k=name]')?.focus(),50);
 };
 $('#offers').addEventListener('input',e=>{
  const card=e.target.closest('[data-i]'),o=data.offers[card.dataset.i];
- if(e.target.dataset.price){const v=e.target.value.replace(/\D/g,'');e.target.value=v;o.prices[e.target.dataset.price]=v?+v:null}
+ if(e.target.dataset.price){const v=parseMoney(e.target.value);e.target.style.color=Number.isNaN(v)?'var(--bad)':'';o.prices[e.target.dataset.price]=Number.isNaN(v)?null:v}
+ else if(e.target.dataset.sale){o.sale||={percent:0,from:'',until:''};const k=e.target.dataset.sale;if(k==='percent'){const v=e.target.value.replace(/\D/g,'');e.target.value=v;o.sale.percent=v?+v:0}else o.sale[k]=e.target.value;if(!o.sale.percent&&!o.sale.from&&!o.sale.until)delete o.sale}
  else if(e.target.dataset.k==='kind'){o.kind=e.target.value;if(o.kind==='quote')delete o.prices;else if(!o.prices)o.prices=Object.fromEntries(data.currencies.map(c=>[c,null]));render()}
  else if(e.target.dataset.k){o[e.target.dataset.k]=e.target.value;$('.meta strong',card).textContent=o.name||'Ny tjänst'}
  changed();
@@ -155,6 +172,7 @@ $('#offers').addEventListener('click',async e=>{
  const a=e.target.closest('[data-act]');if(!a)return;
  if(a.dataset.act==='calc'){const eur=o.prices?.EUR;if(!eur){toast('Fyll i EUR-priset först',true);return}data.currencies.forEach(c=>{if(c!=='EUR')o.prices[c]=roundPrice(c,eur)});render();changed();toast('Priserna räknades om – kolla och spara')}
  if(a.dataset.act==='img'){const p=await uploadImage();if(p){o.image=p;render();changed()}}
+ if(a.dataset.act==='nosale'){delete o.sale;render();changed()}
  if(a.dataset.act==='up')move(data.offers,i,-1);
  if(a.dataset.act==='down')move(data.offers,i,1);
  if(a.dataset.act==='del'&&confirm('Ta bort ”'+(o.name||'tjänsten')+'”?')){data.offers.splice(i,1);openId=null;render();changed()}
@@ -172,7 +190,48 @@ $('#t-settings').addEventListener('input',e=>{
  changed();
 });
 
-function render(){renderFilms();renderOffers();renderSettings();changed()}
+/* ---------- campaigns & codes ---------- */
+function renderPromo(){
+ const c=data.campaign,[st,txt]=periodStatus(c,c.active);
+ $('#campaign').innerHTML='<label class="toggle"><span>Kampanj på</span><input type="checkbox" data-c="active" '+(c.active?'checked':'')+'></label>'+
+  '<p class="status '+st+'">'+txt+'</p>'+
+  '<div class="row2"><label class="f"><span>Namn (visas i banderollen)</span><input data-c="name" maxlength="40" placeholder="t.ex. Winter Sale" value="'+esc(c.name)+'"></label><label class="f"><span>Rabatt i %</span><input data-c="percent" inputmode="numeric" value="'+(c.percent||'')+'"></label></div>'+
+  '<div class="row2"><label class="f"><span>Från (valfritt)</span><input type="date" data-c="from" value="'+(c.from||'')+'"></label><label class="f"><span>Till och med (valfritt)</span><input type="date" data-c="until" value="'+(c.until||'')+'"></label></div>';
+ $('#codes').innerHTML=data.codes.length?data.codes.map((k,i)=>{
+  const open=openId==='c:'+i,[s2,t2]=periodStatus(k,k.active),used=uses[k.code]||0;
+  return '<div class="card" data-i="'+i+'"><div class="sum" data-open="c:'+i+'"><span class="th" style="display:grid;place-items:center;font-weight:800;color:#ff6b60">−'+(k.percent||0)+'%</span><span class="meta"><strong class="code">'+esc(k.code||'NY KOD')+'</strong><small>Använd '+used+(k.maxUses?' av '+k.maxUses:'')+' gånger</small><span class="tag'+(s2==='on'?' pay':'')+'">'+t2.split(' ·')[0]+'</span></span><span aria-hidden="true">'+(open?'▴':'▾')+'</span></div>'+
+  (open?'<div class="edit">'+
+   '<label class="toggle"><span>Aktiv</span><input type="checkbox" data-k="active" '+(k.active?'checked':'')+'></label>'+
+   '<div class="row2"><label class="f"><span>Kod</span><input data-k="code" class="code" maxlength="24" autocapitalize="characters" placeholder="t.ex. TML10" value="'+esc(k.code)+'"></label><label class="f"><span>Rabatt i %</span><input data-k="percent" inputmode="numeric" value="'+(k.percent||'')+'"></label></div>'+
+   '<div class="row2"><label class="f"><span>Från (valfritt)</span><input type="date" data-k="from" value="'+(k.from||'')+'"></label><label class="f"><span>Till och med (valfritt)</span><input type="date" data-k="until" value="'+(k.until||'')+'"></label></div>'+
+   '<label class="f"><span>Max antal användningar (valfritt)</span><input data-k="maxUses" inputmode="numeric" placeholder="Obegränsat" value="'+(k.maxUses||'')+'"><small>Räknas när en betalning går igenom.</small></label>'+
+   '<div class="acts"><span class="sp"></span><button class="b danger s" data-act="del">Ta bort kod</button></div>'+
+  '</div>':'')+'</div>'}).join(''):'<p class="hint">Inga rabattkoder än.</p>';
+}
+$('#campaign').addEventListener('input',e=>{
+ const k=e.target.dataset.c;if(!k)return;const c=data.campaign;
+ if(k==='active')c.active=e.target.checked;
+ else if(k==='percent'){const v=e.target.value.replace(/\D/g,'');e.target.value=v;c.percent=v?+v:0}
+ else c[k]=e.target.value;
+ const [st,txt]=periodStatus(c,c.active);const p=$('#campaign .status');p.className='status '+st;p.textContent=txt;
+ changed();
+});
+$('#addCode').onclick=()=>{data.codes.unshift({code:'',percent:10,active:true,maxUses:null,from:'',until:''});openId='c:0';render();changed();setTimeout(()=>$('#codes [data-k=code]')?.focus(),50)};
+$('#codes').addEventListener('input',e=>{
+ const card=e.target.closest('[data-i]'),k=data.codes[card.dataset.i],key=e.target.dataset.k;if(!key)return;
+ if(key==='active')k.active=e.target.checked;
+ else if(key==='code'){const v=e.target.value.toUpperCase().replace(/[^A-Z0-9-]/g,'');e.target.value=v;k.code=v;$('.meta strong',card).textContent=v||'NY KOD'}
+ else if(key==='percent'||key==='maxUses'){const v=e.target.value.replace(/\D/g,'');e.target.value=v;k[key]=v?+v:(key==='maxUses'?null:0);$('.th',card).textContent='−'+(k.percent||0)+'%';$('.meta small',card).textContent='Använd '+(uses[k.code]||0)+(k.maxUses?' av '+k.maxUses:'')+' gånger'}
+ else k[key]=e.target.value;
+ changed();
+});
+$('#codes').addEventListener('click',e=>{
+ const op=e.target.closest('[data-open]');if(op){openId=openId===op.dataset.open?null:op.dataset.open;render();return}
+ const a=e.target.closest('[data-act=del]');if(!a)return;const i=+a.closest('[data-i]').dataset.i;
+ if(confirm('Ta bort koden '+(data.codes[i].code||'')+'?')){data.codes.splice(i,1);openId=null;render();changed()}
+});
+
+function render(){renderFilms();renderOffers();renderPromo();renderSettings();changed()}
 
 /* ---------- boot ---------- */
 start().catch(err=>{showLogin();if(!/Logga in/.test(err.message))$('.err').textContent=err.message});

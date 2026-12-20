@@ -29,7 +29,7 @@ test('validation rejects unsafe or broken content', () => {
     c => { c.offers[0].image = '/media/../../x'; },
     c => { c.films[0].yt = '"><script>'; },
     c => { c.offers[0].prices.SEK = 0; },
-    c => { c.offers[0].prices.SEK = 10.5; },
+    c => { c.offers[0].prices.SEK = 10.555; },
     c => { c.offers[0].kind = 'free'; },
     c => { c.offers[1].id = c.offers[0].id; },
     c => { c.settings.email = 'nope'; },
@@ -169,4 +169,67 @@ test('admin: image upload accepts real images only and serves them back', async 
   assert.equal((await media(new Request(site + '/media/../x'), d)).status, 404);
   // the uploaded path is accepted as an image in content
   const c = clone(DEFAULT); c.offers[0].image = path; assert.doesNotThrow(() => validate(c));
+});
+
+/* ---------- decimals, sales, campaign, codes ---------- */
+import {priceFor, discountFor, codeValid, running} from './public/assets/pricing.mjs';
+import {checkCode} from './netlify/lib/core.mjs';
+
+test('decimal prices are accepted and charged exactly', () => {
+  const c = clone(DEFAULT); c.offers[0].prices.EUR = 99.9; c.offers[0].prices.SEK = 1149.5;
+  const v = validate(c);
+  assert.equal(lineItems({'race-edits': 1}, 'EUR', v)[0].price_data.unit_amount, 9990);
+  assert.equal(lineItems({'race-edits': 1}, 'SEK', v)[0].price_data.unit_amount, 114950);
+  const bad = clone(DEFAULT); bad.offers[0].prices.EUR = 99.999; assert.throws(() => validate(bad), /decimaler/);
+});
+
+test('item sale and campaign: larger discount wins, dates respected', () => {
+  const c = clone(DEFAULT);
+  c.offers[0].sale = {percent: 20, until: '2026-12-31'};
+  c.campaign = {active: true, name: 'Winter', percent: 10, from: '2026-12-01', until: '2027-01-15'};
+  const v = validate(c);
+  assert.equal(discountFor(v.offers[0], v, '2026-12-20'), 20);   // own sale beats campaign
+  assert.equal(discountFor(v.offers[1], v, '2026-12-20'), 10);   // campaign applies to everything else
+  assert.equal(discountFor(v.offers[0], v, '2027-01-02'), 10);   // sale ended, campaign still on
+  assert.equal(discountFor(v.offers[1], v, '2027-02-01'), 0);    // all over
+  assert.equal(discountFor(v.offers.find(o => o.kind === 'quote'), v, '2026-12-20'), 0);
+  assert.deepEqual(priceFor(v.offers[0], 'EUR', v, '2026-12-20'), {was: 15000, now: 12000, pct: 20});
+  const li = lineItems({'race-edits': 1}, 'EUR', v, '2026-12-20')[0].price_data;
+  assert.equal(li.unit_amount, 12000); assert.match(li.product_data.name, /−20%/);
+  assert.equal(running({from: '2026-12-21'}, '2026-12-20'), false);
+  const bad = clone(DEFAULT); bad.offers[0].sale = {percent: 95}; assert.throws(() => validate(bad));
+  const bad2 = clone(DEFAULT); bad2.campaign = {active: true, percent: 10, from: '2027-01-02', until: '2027-01-01'}; assert.throws(() => validate(bad2));
+});
+
+test('codes: validation, expiry, max uses, checkout coupon, use counting', async () => {
+  const c = clone(DEFAULT);
+  c.codes = [{code: 'tml10', percent: 10, active: true, maxUses: 2}, {code: 'OLD', percent: 50, active: true, until: '2020-01-01'}, {code: 'OFF', percent: 5, active: false}];
+  const v = validate(c);
+  assert.equal(v.codes[0].code, 'TML10');
+  assert.ok(codeValid(v, ' tml10 ', 0)); assert.equal(codeValid(v, 'TML10', 2), null);
+  assert.equal(codeValid(v, 'OLD', 0), null); assert.equal(codeValid(v, 'OFF', 0), null); assert.equal(codeValid(v, 'NOPE', 0), null);
+  const dupe = clone(c); dupe.codes.push({code: 'TML10', percent: 5}); assert.throws(() => validate(dupe), /finns redan/);
+
+  const store = memStore(), coupons = [];
+  const stripe = {coupons: {create: async p => { if (coupons.some(x => x.id === p.id)) { const e = Error('exists'); e.code = 'resource_already_exists'; throw e; } coupons.push(p); }},
+    checkout: {sessions: {create: async p => (stripe.last = p, {status: 'open', livemode: false, client_secret: 'cs'})}},
+    webhooks: {constructEvent: (raw) => JSON.parse(raw)}};
+  const d = {stripe, env, content: async () => v, store};
+  const n2 = '1f8fad5b-d9cb-469f-a165-70867728950e', n3 = '2f8fad5b-d9cb-469f-a165-70867728950e';
+  assert.equal((await pay(post('/api/pay', {cart: {'race-edits': 1}, nonce, currency: 'EUR', code: 'tml10'}), d)).status, 200);
+  assert.deepEqual(stripe.last.discounts, [{coupon: 'tml_TML10_10'}]); assert.equal(stripe.last.metadata.code, 'TML10');
+  assert.equal((await pay(post('/api/pay', {cart: {'race-edits': 1}, nonce: n2, currency: 'EUR', code: 'TML10'}), d)).status, 200);
+  assert.equal(coupons.length, 1); // coupon reused
+  assert.equal((await pay(post('/api/pay', {cart: {'race-edits': 1}, nonce: n3, currency: 'EUR', code: 'OLD'}), d)).status, 400);
+  // two paid orders use up the code; a repeated webhook does not count twice
+  const paid = id => webhook(new Request(site, {method: 'POST', body: JSON.stringify({type: 'checkout.session.completed', livemode: false, data: {object: {id, payment_status: 'paid', metadata: {tml: nonce, code: 'TML10'}}}}), headers: {'stripe-signature': 'x'}}), d);
+  await paid('cs_test_1'); await paid('cs_test_1'); await paid('cs_test_2');
+  assert.equal((await pay(post('/api/pay', {cart: {'race-edits': 1}, nonce: n3, currency: 'EUR', code: 'TML10'}), d)).status, 400);
+  // the public code check, with throttling
+  const s = stores(); s.payments = store;
+  const cd = {content: async () => v, store, stores: s, ip: '9.9.9.9'};
+  const c2 = clone(c); c2.codes[0].maxUses = null; const v2 = validate(c2);
+  assert.equal((await checkCode(post('/api/code', {code: 'tml10'}), {...cd, content: async () => v2})).status, 200);
+  for (let i = 0; i < 12; i++) await checkCode(post('/api/code', {code: 'GUESS' + i}), cd);
+  assert.equal((await checkCode(post('/api/code', {code: 'tml10'}), {...cd, content: async () => v2})).status, 429);
 });

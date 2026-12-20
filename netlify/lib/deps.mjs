@@ -10,5 +10,5 @@ export const deps = (context = {}) => ({
   get stripe() { return new Stripe(env.STRIPE_SECRET_KEY, {maxNetworkRetries: 2}); },
   get store() { return payments(); },
   content: () => load(content()),
-  stores: {get content() { return content(); }, get media() { return media(); }, get admin() { return admin(); }},
+  stores: {get content() { return content(); }, get media() { return media(); }, get admin() { return admin(); }, get payments() { return payments(); }},
 });

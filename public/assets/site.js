@@ -4,9 +4,10 @@ const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
 
 /* ---------- content (edited in /admin) ---------- */
-let C=null,films=[],offers=[],EMAIL='motorsportlab@hotmail.com';
-const READY=fetch('/api/content').then(r=>{if(!r.ok)throw 0;return r.json()}).catch(()=>fetch('/content.json').then(r=>r.json())).then(c=>{
- C=c;offers=c.offers;films=c.films.filter(f=>f.yt);EMAIL=c.settings.email;
+let C=null,films=[],offers=[],EMAIL='motorsportlab@hotmail.com',PR=null;
+const READY=Promise.all([fetch('/api/content').then(r=>{if(!r.ok)throw 0;return r.json()}).catch(()=>fetch('/content.json').then(r=>r.json())),import('/assets/pricing.mjs')]).then(([c,pr])=>{
+ C=c;PR=pr;offers=c.offers;films=c.films.filter(f=>f.yt);EMAIL=c.settings.email;
+ promo(c);
  $$('[data-set=email]').forEach(a=>{a.href='mailto:'+EMAIL;if(a.dataset.text!=='keep')a.textContent=EMAIL});
  $$('[data-set=youtube]').forEach(a=>{a.href=c.settings.youtube;a.hidden=!c.settings.youtube});
  $$('[data-set=tiktok]').forEach(a=>{a.href=c.settings.tiktok;a.hidden=!c.settings.tiktok});
@@ -23,7 +24,14 @@ function guessCurrency(){
  return 'EUR'
 }
 let currency=store.get('tml-currency',null)||guessCurrency();
-const money=(n,c=currency)=>new Intl.NumberFormat('en-GB',{style:'currency',currency:c,currencyDisplay:['SEK','NOK','DKK'].includes(c)?'code':'symbol',maximumFractionDigits:n%1?2:0}).format(n);
+const money=(n,c=currency)=>{const f=Math.abs(n*100-Math.round(n)*100)>.5;return new Intl.NumberFormat('en-GB',{style:'currency',currency:c,currencyDisplay:['SEK','NOK','DKK'].includes(c)?'code':'symbol',minimumFractionDigits:f?2:0,maximumFractionDigits:f?2:0}).format(n)};
+/* site-wide campaign strip */
+function promo(c){
+ const k=PR.liveCampaign(c);if(!k||!head)return;
+ const until=k.until?' · until '+new Date(k.until+'T12:00').toLocaleDateString('en-GB',{day:'numeric',month:'short'}):'';
+ head.insertAdjacentHTML('afterbegin','<a class="promo" href="/shop.html"><b>'+esc(k.name||'Sale')+'</b> '+k.percent+'% off all studio packages'+esc(until)+' <span>Shop now →</span></a>');
+ document.body.classList.add('has-promo');
+}
 function setCurrency(c){currency=c;store.set('tml-currency',c);$$('select[data-currency]').forEach(s=>s.value=c);document.dispatchEvent(new Event('currency'))}
 READY.then(c=>{
  if(!c.currencies.includes(currency))currency='EUR';

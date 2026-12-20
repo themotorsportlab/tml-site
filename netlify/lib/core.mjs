@@ -1,6 +1,8 @@
 // Shared checkout logic. The handlers take their dependencies (stripe, store, env)
 // as arguments so they can be tested offline with fakes.
 import {CURRENCIES, DEFAULT, load} from './content.mjs';
+import {priceFor, codeValid, normCode, today} from '../../public/assets/pricing.mjs';
+import {locked, failed} from './auth.mjs';
 
 const NO_DECIMALS = new Set(); // all supported currencies use 2 decimals
 
@@ -26,24 +28,35 @@ export function currencyOf(code) {
 }
 
 // Builds Stripe line items from the stored (server-side) content only.
-export function lineItems(cart, code, content = DEFAULT) {
+export function lineItems(cart, code, content = DEFAULT, day = today()) {
   const c = currencyOf(code);
   if (!cart || typeof cart !== 'object' || Array.isArray(cart) || !Object.keys(cart).length || Object.keys(cart).length > 30) throw Error('Empty cart');
   return Object.entries(cart).map(([id, quantity]) => {
     const offer = content.offers.find(o => o.id === id);
     if (!offer || offer.kind !== 'pay' || !Number.isInteger(quantity) || quantity < 1 || quantity > 99) throw Error('Quote required');
-    const units = offer.prices?.[c];
-    if (!Number.isInteger(units) || units < 1) throw Error('Unconfigured price');
+    const p = priceFor(offer, c, content, day);
+    if (!p || p.now < 50) throw Error('Unconfigured price');
     return {
       quantity,
       price_data: {
         currency: c.toLowerCase(),
-        unit_amount: NO_DECIMALS.has(c) ? units : units * 100,
+        unit_amount: p.now,
         tax_behavior: 'inclusive',
-        product_data: {name: offer.name, metadata: {tml_item: offer.id}},
+        product_data: {name: offer.name + (p.pct ? ' (−' + p.pct + '%)' : ''), metadata: {tml_item: offer.id}},
       },
     };
   });
+}
+
+const usesKey = code => 'code-uses-' + code;
+export async function codeUses(store, code) { return (await store.get(usesKey(code), {type: 'json'}))?.n || 0; }
+
+// Stripe coupon matching a code's percentage (created once, reused afterwards).
+async function couponFor(stripe, c) {
+  const id = 'tml_' + c.code + '_' + c.percent;
+  try { await stripe.coupons.create({id, percent_off: c.percent, duration: 'once', name: c.code + ' −' + c.percent + '%'}); }
+  catch (err) { if (err?.code !== 'resource_already_exists') throw err; }
+  return id;
 }
 
 const json = (status, data) => new Response(JSON.stringify(data), {
@@ -52,7 +65,7 @@ const json = (status, data) => new Response(JSON.stringify(data), {
 const NONCE = /^[a-f0-9-]{36}$/;
 const SESSION = /^cs_(test|live)_[A-Za-z0-9]+$/;
 
-export async function pay(req, {stripe, env, content}) {
+export async function pay(req, {stripe, env, content, store}) {
   if (req.method !== 'POST') return json(405, {});
   const origin = new URL(req.url).origin;
   if (req.headers.get('origin') !== origin || !req.headers.get('content-type')?.startsWith('application/json')) return json(403, {});
@@ -60,10 +73,16 @@ export async function pay(req, {stripe, env, content}) {
   if (raw.length > 8192) return json(413, {});
   let body;
   try { body = JSON.parse(raw); } catch { return json(400, {}); }
-  const {cart, nonce, currency} = body || {};
+  const {cart, nonce, currency, code} = body || {};
   if (!NONCE.test(nonce || '')) return json(400, {});
+  const data = await content();
   let line_items;
-  try { line_items = lineItems(cart, currency, await content()); } catch { return json(400, {error: 'quote'}); }
+  try { line_items = lineItems(cart, currency, data); } catch { return json(400, {error: 'quote'}); }
+  let discount = null;
+  if (code) {
+    discount = codeValid(data, code, await codeUses(store, normCode(code)));
+    if (!discount) return json(400, {error: 'code'});
+  }
   const live = mode(env) === 'live';
   let session;
   try {
@@ -71,7 +90,8 @@ export async function pay(req, {stripe, env, content}) {
       ui_mode: 'embedded_page', mode: 'payment', origin_context: 'web',
       line_items, automatic_tax: tax(env),
       billing_address_collection: 'auto',
-      metadata: {tml: nonce},
+      ...(discount ? {discounts: [{coupon: await couponFor(stripe, discount)}]} : {}),
+      metadata: {tml: nonce, ...(discount ? {code: discount.code} : {})},
       return_url: origin + '/shop.html?return=1&session_id={CHECKOUT_SESSION_ID}',
     }, {idempotencyKey: 'tml-' + nonce});
   } catch (err) {
@@ -95,7 +115,9 @@ export async function webhook(req, {stripe, store, env}) {
   if (evt.livemode === live
       && ['checkout.session.completed', 'checkout.session.async_payment_succeeded'].includes(evt.type)
       && s.payment_status === 'paid' && s.metadata?.tml) {
+    const first = !(await store.get(s.id, {type: 'json'}));
     await store.setJSON(s.id, {paid: true, at: evt.created, currency: s.currency, total: s.amount_total});
+    if (first && s.metadata.code) await store.setJSON(usesKey(s.metadata.code), {n: (await codeUses(store, s.metadata.code)) + 1});
   }
   return json(200, {received: true});
 }
@@ -109,4 +131,17 @@ export async function status(req, {store}) {
 
 export function config(env) {
   return json(200, {mode: mode(env)});
+}
+
+// Lets the cart check a code before checkout. Throttled per IP to stop guessing.
+export async function checkCode(req, {content, store, stores, ip}) {
+  if (req.method !== 'POST') return json(405, {});
+  if (req.headers.get('origin') !== new URL(req.url).origin) return json(403, {});
+  if (await locked(stores.admin, ip, Date.now(), 'code', 12)) return json(429, {error: 'Too many attempts. Try again later.'});
+  let body = {};
+  try { body = JSON.parse((await req.text()).slice(0, 500)); } catch {}
+  const data = await content();
+  const c = codeValid(data, body.code, await codeUses(store, normCode(body.code)));
+  if (!c) { await failed(stores.admin, ip, Date.now(), 'code'); return json(404, {error: 'This code is not valid.'}); }
+  return json(200, {code: c.code, percent: c.percent});
 }

@@ -7,6 +7,9 @@ Logga in med lösenordet i `ADMIN_PASSWORD`. Där kan du:
 
 - **Filmer:** Lägga till en film genom att klistra in YouTube-länken (Shorts fungerar också). Du kan ändra titel, kategori och ordning, och ladda upp en egen omslagsbild. Filmer utan länk visas inte på sidan.
 - **Tjänster och priser:** Ändra namn, text, bild och typ (kortbetalning, månadspris eller offert). Priserna anges per valuta, och knappen ”Räkna från EUR” fyller i alla valutor åt dig.
+- **Kampanjer:** Lägg en rea på hela sortimentet, med namn, procent och datum. En röd banderoll visas då på sidan. Här skapar du också rabattkoder, med procent, datum och maxantal användningar.
+- **Rea per tjänst:** Under Tjänster anger du procent och datum. Om både rea och kampanj gäller räknas den största rabatten, och en rabattkod dras utöver det.
+- **Priser** kan ha decimaler, till exempel 99,90.
 - **Inställningar:** Ändra e-postadress, sociala länkar, texter och växelkurser.
 
 Ändringar syns på sidan så fort du tryckt på **Spara**. Kassan tar alltid exakt de priser som är sparade.

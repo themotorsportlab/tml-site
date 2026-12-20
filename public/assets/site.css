@@ -51,7 +51,7 @@ nav.links a:hover::after,nav.links a[aria-current]::after{transform:scaleX(1);tr
 @media (max-width:820px){
  .menubtn{display:block}
  .brand small{display:none}
- nav.links{position:fixed;inset:76px 0 auto;flex-direction:column;gap:0;background:rgba(9,9,10,.96);backdrop-filter:blur(18px);padding:10px var(--pad) 30px;border-bottom:1px solid var(--line);clip-path:inset(0 0 100% 0);transition:clip-path .6s var(--ease);margin:0}
+ nav.links{position:absolute;top:100%;left:0;right:0;flex-direction:column;gap:0;background:rgba(9,9,10,.96);backdrop-filter:blur(18px);padding:10px var(--pad) 30px;border-bottom:1px solid var(--line);clip-path:inset(0 0 100% 0);transition:clip-path .6s var(--ease);margin:0}
  .open nav.links{clip-path:inset(0 0 0 0)}
  nav.links a{font-family:Race,sans-serif;font-style:italic;font-size:40px;letter-spacing:0;padding:10px 0;border-bottom:1px solid var(--line)}
  nav.links a::after{display:none}

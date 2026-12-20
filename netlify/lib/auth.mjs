@@ -36,13 +36,13 @@ export function checkPassword(given, env) {
 }
 
 // Throttle by client IP (hashed). store: Netlify Blobs store.
-const ipKey = ip => 'fail-' + createHash('sha256').update(String(ip || 'unknown')).digest('hex').slice(0, 32);
-export async function locked(store, ip, now = Date.now()) {
-  const r = await store.get(ipKey(ip), {type: 'json'});
-  return !!r && r.n >= MAX_FAILS && now - r.t < WINDOW_MS;
+const ipKey = (ip, kind = 'fail') => kind + '-' + createHash('sha256').update(String(ip || 'unknown')).digest('hex').slice(0, 32);
+export async function locked(store, ip, now = Date.now(), kind = 'fail', max = MAX_FAILS) {
+  const r = await store.get(ipKey(ip, kind), {type: 'json'});
+  return !!r && r.n >= max && now - r.t < WINDOW_MS;
 }
-export async function failed(store, ip, now = Date.now()) {
-  const k = ipKey(ip);
+export async function failed(store, ip, now = Date.now(), kind = 'fail') {
+  const k = ipKey(ip, kind);
   const r = await store.get(k, {type: 'json'});
   const n = r && now - r.t < WINDOW_MS ? r.n + 1 : 1;
   await store.setJSON(k, {n, t: r && now - r.t < WINDOW_MS ? r.t : now});

@@ -25,7 +25,12 @@ export async function admin(req, {env, stores, ip}) {
   if (action === 'logout') return json(200, {ok: true}, {'Set-Cookie': clear()});
   if (!verify(req, env)) return json(401, {error: 'Logga in'});
 
-  if (action === 'me') return json(200, {ok: true, content: await load(stores.content)});
+  if (action === 'me') {
+    const content = await load(stores.content);
+    const uses = {};
+    for (const c of content.codes || []) uses[c.code] = (await stores.payments.get('code-uses-' + c.code, {type: 'json'}))?.n || 0;
+    return json(200, {ok: true, content, uses});
+  }
   if (action === 'save') {
     const raw = await req.text();
     if (raw.length > 400000) return json(413, {error: 'För mycket innehåll'});

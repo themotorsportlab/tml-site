@@ -22,8 +22,24 @@ const url = (v, name) => {
   return s;
 };
 const amount = (v, name) => {
-  if (!Number.isInteger(v) || v < 1 || v > 1000000) throw Error(name + ': ange ett heltal 1–1 000 000');
+  if (typeof v !== 'number' || !Number.isFinite(v) || v < 0.5 || v > 1000000) throw Error(name + ': ange ett pris mellan 0,50 och 1 000 000');
+  if (Math.abs(v * 100 - Math.round(v * 100)) > 1e-6) throw Error(name + ': max två decimaler');
+  return Math.round(v * 100) / 100;
+};
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
+const date = (v, name) => {
+  if (v === undefined || v === null || v === '') return '';
+  if (typeof v !== 'string' || !DATE.test(v) || isNaN(Date.parse(v))) throw Error(name + ': ogiltigt datum');
   return v;
+};
+const pct = (v, name) => {
+  if (!Number.isInteger(v) || v < 1 || v > 90) throw Error(name + ': rabatt 1–90 %');
+  return v;
+};
+const period = (p, name) => {
+  const from = date(p?.from, name + ' startdatum'), until = date(p?.until, name + ' slutdatum');
+  if (from && until && from > until) throw Error(name + ': slutdatum före startdatum');
+  return {from, until};
 };
 
 // Throws a readable error (shown in the admin) or returns a clean copy.
@@ -59,6 +75,7 @@ export function validate(input) {
     if (o.kind !== 'quote') {
       out.prices = {};
       for (const c of CURRENCIES) out.prices[c] = amount(o.prices?.[c], out.name + ' pris ' + c);
+      if (o.sale && o.sale.percent) out.sale = {percent: pct(o.sale.percent, out.name + ' rea'), ...period(o.sale, out.name + ' rea')};
     }
     return out;
   });
@@ -78,7 +95,26 @@ export function validate(input) {
     return {id: f.id, cat: str(f.cat, 30, n + ' kategori'), title: str(f.title, 120, n + ' titel'), yt, short: f.short === true, time, cover};
   });
 
-  return {rev: Number.isInteger(input.rev) ? input.rev : 0, settings, currencies: CURRENCIES, rates, offers, films};
+  const cp = input.campaign || {};
+  const campaign = {active: cp.active === true, name: str(cp.name ?? '', 40, 'Kampanjnamn', {required: false}), percent: cp.active ? pct(cp.percent, 'Kampanj') : (Number.isInteger(cp.percent) && cp.percent >= 1 && cp.percent <= 90 ? cp.percent : 10), ...period(cp, 'Kampanj')};
+
+  if (!Array.isArray(input.codes ?? []) || (input.codes || []).length > 100) throw Error('Max 100 rabattkoder');
+  const cseen = new Set();
+  const codes = (input.codes || []).map((c, i) => {
+    const n = 'Rabattkod ' + (i + 1);
+    const code = String(c?.code || '').trim().toUpperCase();
+    if (!/^[A-Z0-9-]{3,24}$/.test(code)) throw Error(n + ': 3–24 tecken, bara A–Z, 0–9 och bindestreck');
+    if (cseen.has(code)) throw Error(n + ': koden ' + code + ' finns redan');
+    cseen.add(code);
+    let maxUses = null;
+    if (c.maxUses !== undefined && c.maxUses !== null && c.maxUses !== '') {
+      if (!Number.isInteger(c.maxUses) || c.maxUses < 1 || c.maxUses > 100000) throw Error(code + ': max antal användningar ska vara ett heltal');
+      maxUses = c.maxUses;
+    }
+    return {code, percent: pct(c.percent, code), active: c.active !== false, maxUses, ...period(c, code)};
+  });
+
+  return {rev: Number.isInteger(input.rev) ? input.rev : 0, settings, currencies: CURRENCIES, rates, offers, films, campaign, codes};
 }
 
 const KEY = 'site';

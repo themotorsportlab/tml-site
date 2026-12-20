@@ -412,5 +412,13 @@
    "time": "0:41",
    "cover": ""
   }
- ]
+ ],
+ "campaign": {
+  "active": false,
+  "name": "",
+  "percent": 10,
+  "from": "",
+  "until": ""
+ },
+ "codes": []
 }
