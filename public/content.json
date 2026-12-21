@@ -431,7 +431,18 @@
   "partners": [],
   "cases": [],
   "quotes": [],
-  "events": [],
+  "events": [
+    {
+      "id": "rolex-24-2027",
+      "date": "2027-01-28",
+      "end": "2027-01-31",
+      "series": "Rolex 24 At Daytona",
+      "track": "Daytona International Speedway",
+      "note": "IMSA season opener · race 30–31 Jan · start time expected, confirmed nearer the race",
+      "start": "2027-01-30T18:40Z",
+      "watch": "Worldwide: IMSA YouTube & IMSA.TV · Sweden & Nordics: Viaplay · USA: NBC & Peacock"
+    }
+  ],
   "faq": [
     {
       "id": "speed",

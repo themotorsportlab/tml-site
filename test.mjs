@@ -394,6 +394,8 @@ test('content lists: partners, cases, quotes, events and FAQ validate and sort',
   assert.throws(() => validate({...c, quotes: [{id: 'q1', quote: '', name: 'A'}]}), /citat/);
   assert.throws(() => validate({...c, events: [{id: 'e1', date: '2027-05-03', end: '2027-05-01', series: 'S', track: 'T'}]}), /slutdatum/);
   assert.throws(() => validate({...c, faq: [{id: 'f', q: 'Q'}]}), /svar/);
+  assert.throws(() => validate({...c, events: [{id: 'e1', date: '2027-05-01', series: 'S', track: 'T', start: '2027-05-01 14:00'}]}), /starttid/);
+  assert.equal(validate(DEFAULT).events[0].start, '2027-01-30T18:40Z');
 });
 
 test('saved content without the new lists gets the default FAQ', async () => {

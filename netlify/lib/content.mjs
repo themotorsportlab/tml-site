@@ -49,7 +49,7 @@ export const LISTS = {
   partners: {max: 20, label: 'Partner', fields: [['name', 'text', 60, 'namn', true], ['url', 'url', 300, 'länk'], ['logo', 'image', 0, 'logga'], ['tagline', 'text', 80, 'kort text'], ['place', 'place', 0, 'placering'], ['from', 'date', 0, 'startdatum'], ['until', 'date', 0, 'slutdatum']]},
   cases: {max: 30, label: 'Case', fields: [['title', 'text', 80, 'rubrik', true], ['client', 'text', 60, 'kund'], ['service', 'text', 40, 'tjänst'], ['text', 'text', 500, 'beskrivning'], ['yt', 'yt', 0, 'YouTube'], ['short', 'bool'], ['before', 'image', 0, 'före-bild'], ['after', 'image', 0, 'efter-bild'], ['url', 'url', 300, 'länk']]},
   quotes: {max: 30, label: 'Omdöme', fields: [['quote', 'text', 320, 'citat', true], ['name', 'text', 60, 'namn', true], ['role', 'text', 60, 'roll/team'], ['logo', 'image', 0, 'logga'], ['url', 'url', 300, 'länk']]},
-  events: {max: 100, label: 'Tävling', fields: [['date', 'date', 0, 'datum', true], ['end', 'date', 0, 'slutdatum'], ['series', 'text', 40, 'serie', true], ['track', 'text', 60, 'bana', true], ['note', 'text', 100, 'notering']]},
+  events: {max: 100, label: 'Tävling', fields: [['date', 'date', 0, 'datum', true], ['end', 'date', 0, 'slutdatum'], ['series', 'text', 40, 'serie', true], ['track', 'text', 60, 'bana', true], ['note', 'text', 100, 'notering'], ['start', 'datetime', 0, 'starttid'], ['watch', 'text', 200, 'var man ser loppet']]},
   faq: {max: 40, label: 'Fråga', fields: [['q', 'text', 140, 'fråga', true], ['a', 'text', 900, 'svar', true]]},
 };
 function listOf(input, name) {
@@ -70,6 +70,7 @@ function listOf(input, name) {
       else if (type === 'date') { out[k] = date(v, n + ' ' + label); if (required && !out[k]) throw Error(n + ': ' + label + ' saknas'); }
       else if (type === 'image') { const im = str(v ?? '', 80, n + ' ' + label, {required: false}); if (im && !IMAGE.test(im)) throw Error(n + ': ogiltig ' + label); out[k] = im; }
       else if (type === 'yt') { const y = str(v ?? '', 11, n + ' ' + label, {required: false}); if (y && !YT.test(y)) throw Error(n + ': YouTube-länken känns inte igen'); out[k] = y; }
+      else if (type === 'datetime') { const t = str(v ?? '', 20, n + ' ' + label, {required: false}); if (t && (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}Z$/.test(t) || isNaN(Date.parse(t)))) throw Error(n + ': ogiltig ' + label); out[k] = t; }
       else if (type === 'place') out[k] = ['home', 'films', 'both'].includes(v) ? v : 'home';
     }
     if (out.until && out.from && out.from > out.until) throw Error(n + ': slutdatum före startdatum');

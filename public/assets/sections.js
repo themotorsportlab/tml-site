@@ -65,7 +65,11 @@ READY.then(c=>{
   cal.innerHTML=up.slice(0,max).map((e,i)=>{
    const days=Math.round((Date.parse(e.date)-Date.parse(day))/864e5);
    const when=days<=0?'This weekend':days<=7?'In '+days+' day'+(days>1?'s':''):days<=21?'In '+Math.round(days/7)+' weeks':'';
-   return '<div class="ev rv" style="--d:'+(i%4*.06)+'s"><span class="dt mono">'+dateRange(e.date,e.end)+'</span><span class="se"><b>'+esc(e.series)+'</b>'+esc(e.track)+(e.note?'<small>'+esc(e.note)+'</small>':'')+'</span>'+(when?'<em>'+when+'</em>':'<i></i>')+'</div>';
+   let start='';
+   if(e.start){const t=new Date(e.start),o={weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',hour12:false};
+    let mine='',zone='';try{mine=new Intl.DateTimeFormat('en-GB',{...o,timeZoneName:'short'}).format(t);zone=Intl.DateTimeFormat().resolvedOptions().timeZone}catch{}
+    start='<span class="st"><b>Start</b> '+esc(mine)+' <i>your time</i>'+(zone!=='America/New_York'?' · '+esc(new Intl.DateTimeFormat('en-US',{hour:'2-digit',minute:'2-digit',hourCycle:'h23',timeZone:'America/New_York',timeZoneName:'short'}).format(t))+' <i>US Eastern</i>':'')+'</span>'}
+   return '<div class="ev rv" style="--d:'+(i%4*.06)+'s"><span class="dt mono">'+dateRange(e.date,e.end)+'</span><span class="se"><b>'+esc(e.series)+'</b>'+esc(e.track)+(e.note?'<small>'+esc(e.note)+'</small>':'')+start+(e.watch?'<span class="wt"><b>Watch</b> '+esc(e.watch)+'</span>':'')+'</span>'+(when?'<em>'+when+'</em>':'<i></i>')+'</div>';
   }).join('');
   showSec('calendar',true);
  }

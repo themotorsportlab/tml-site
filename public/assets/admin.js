@@ -307,6 +307,11 @@ async function loadStats(){
 }
 
 
+
+/* Stockholm wall time <-> UTC "YYYY-MM-DDTHH:MMZ" */
+function seOffset(d){const p=new Intl.DateTimeFormat('en-US',{timeZone:'Europe/Stockholm',hourCycle:'h23',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}).formatToParts(d).reduce((a,x)=>(a[x.type]=x.value,a),{});return Date.UTC(+p.year,p.month-1,+p.day,+p.hour,+p.minute)-Math.floor(d.getTime()/6e4)*6e4}
+function utcToSE(v){const d=new Date(v);return new Date(d.getTime()+seOffset(d)).toISOString().slice(0,16)}
+function seToUTC(v){if(!v)return '';const guess=new Date(v+'Z');const d=new Date(guess.getTime()-seOffset(guess));return d.toISOString().slice(0,16)+'Z'}
 /* ---------- content lists (Innehåll) ---------- */
 const PLACE={home:'Startsidan',films:'Filmsidan',both:'Båda'};
 const LUI={
@@ -324,8 +329,8 @@ const LUI={
   make:()=>({quote:'',name:'',role:'',logo:'',url:''})},
  events:{hint:'Kommande tävlingshelger. Visas på startsidan (4 närmaste) och i butiken. Passerade helger försvinner automatiskt.',add:'+ Ny tävling',
   sum:x=>[(x.series||'Ny tävling')+(x.track?' – '+x.track:''),x.date?x.date+(x.end&&x.end!==x.date?' – '+x.end:''):'Inget datum'],thumb:null,
-  fields:[['date','date','Startdatum'],['end','date','Slutdatum (valfritt)'],['series','text','Serie (t.ex. STCC, Porsche Carrera Cup)',40],['track','text','Bana (t.ex. Mantorp Park)',60],['note','text','Notering (valfritt)',100]],
-  make:()=>({date:'',end:'',series:'',track:'',note:''})},
+  fields:[['date','date','Startdatum'],['end','date','Slutdatum (valfritt)'],['series','text','Serie (t.ex. STCC, Porsche Carrera Cup)',40],['track','text','Bana (t.ex. Mantorp Park)',60],['note','text','Notering (valfritt)',100],['start','datetime','Starttid för racet, svensk tid (valfritt) – besökare ser den i sin egen tidszon'],['watch','text','Var man ser loppet (valfritt, på engelska)',200]],
+  make:()=>({date:'',end:'',series:'',track:'',note:'',start:'',watch:''})},
  faq:{hint:'Visas längst ner i butiken. Google kan även visa frågorna direkt i sökresultaten.',add:'+ Ny fråga',
   sum:x=>[x.q||'Ny fråga',''],thumb:null,
   fields:[['q','text','Fråga',140],['a','area','Svar',900]],
@@ -336,6 +341,7 @@ function fieldHTML(x,[k,type,label,max]){
  const v=x[k]??'';
  if(type==='area')return '<label class="f"><span>'+label+'</span><textarea data-k="'+k+'" rows="4" maxlength="'+max+'">'+esc(v)+'</textarea></label>';
  if(type==='date')return '<label class="f"><span>'+label+'</span><input type="date" data-k="'+k+'" value="'+esc(v)+'"></label>';
+ if(type==='datetime')return '<label class="f"><span>'+label+'</span><input type="datetime-local" data-dt="'+k+'" value="'+esc(v?utcToSE(v):'')+'"></label>';
  if(type==='place')return '<label class="f"><span>'+label+'</span><select data-k="'+k+'">'+Object.entries(PLACE).map(([a,b])=>'<option value="'+a+'"'+(v===a?' selected':'')+'>'+b+'</option>').join('')+'</select></label>';
  if(type==='image')return '<div class="f"><span>'+label+'</span><div class="imgf"><span class="th" style="background-image:url(\''+esc(v)+'\')"></span><div class="acts"><button class="b ghost s" data-up="'+k+'">'+(v?'Byt bild':'Ladda upp')+'</button>'+(v?'<button class="b ghost s" data-rm="'+k+'">Ta bort</button>':'')+'</div></div></div>';
  if(type==='yt')return '<label class="f"><span>'+label+'</span><input data-k="ytlink" inputmode="url" placeholder="Klistra in länken" value="'+esc(v?(x.short?'https://youtube.com/shorts/':'https://youtu.be/')+v:'')+'"></label>';
@@ -357,8 +363,9 @@ function renderLists(){
 $('#csec').onclick=e=>{const b=e.target.closest('[data-l]');if(!b)return;curList=b.dataset.l;openId=null;renderLists();if(curList==='news')loadSubs()};
 $('#lists').addEventListener('input',e=>{
  if(curList==='news')return;
- const card=e.target.closest('[data-i]');if(!card)return;const x=data[curList][card.dataset.i],k=e.target.dataset.k;if(!k)return;
- if(k==='ytlink'){const p=ytParse(e.target.value);e.target.style.borderColor=e.target.value&&!p?'var(--bad)':'';if(p){x.yt=p.id;x.short=!!p.short}else if(!e.target.value){x.yt='';x.short=false}}
+ const card=e.target.closest('[data-i]');if(!card)return;const x=data[curList][card.dataset.i],k=e.target.dataset.k;if(!k&&!e.target.dataset.dt)return;
+ if(e.target.dataset.dt){x[e.target.dataset.dt]=seToUTC(e.target.value)}
+ else if(k==='ytlink'){const p=ytParse(e.target.value);e.target.style.borderColor=e.target.value&&!p?'var(--bad)':'';if(p){x.yt=p.id;x.short=!!p.short}else if(!e.target.value){x.yt='';x.short=false}}
  else x[k]=e.target.value;
  const [t,sub]=LUI[curList].sum(x);$('.meta strong',card).textContent=t;$('.meta small',card).textContent=sub;
  changed();

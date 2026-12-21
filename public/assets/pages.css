@@ -333,3 +333,6 @@ a[data-set=youtube],a[data-set=tiktok],a[data-set=instagram],a[data-set=facebook
 .newsnote{position:fixed;left:50%;bottom:24px;transform:translate(-50%,30px);opacity:0;z-index:80;background:var(--ivory);color:var(--ink);padding:14px 20px;border-radius:4px;font-weight:600;font-size:14px;transition:.5s var(--ease);max-width:calc(100% - 40px);text-align:center}
 .newsnote.on{opacity:1;transform:translate(-50%,0)}
 .ev .se b{color:var(--ivory)}
+.ev .st,.ev .wt{font-size:13px;color:var(--ivory);margin-top:6px;line-height:1.5}
+.ev .st b,.ev .wt b{font:600 10px/1 var(--sans);letter-spacing:.2em;text-transform:uppercase;color:var(--accent);margin-right:6px}
+.ev .st i{font-style:normal;color:var(--mute)}
