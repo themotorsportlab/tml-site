@@ -35,7 +35,7 @@ async function start(){
  const j=await api('me');data=j.content;uses=j.uses||{};
  data.campaign||={active:false,name:'',percent:10,from:'',until:''};['partners','cases','quotes','events','faq'].forEach(k=>data[k]||=[]);data.codes||=[];data.settings.payMethods||=['visa','mastercard','amex','applepay','googlepay'];
  saved=JSON.stringify(data);
- $('#login').hidden=true;$('#app').hidden=false;render();
+ $('#login').hidden=true;$('#app').hidden=false;render();loadKeys();
 }
 
 /* ---------- state ---------- */
@@ -413,6 +413,37 @@ async function sendNews(test){
  }catch(err){r.textContent='✗ '+err.message;r.style.color='var(--bad)'}
  $$('#ntest,#nsend').forEach(b=>b.disabled=false);
 }
+
+
+/* ---------- passkeys (Face ID) & email link ---------- */
+const WA=window.SimpleWebAuthnBrowser,canPk=!!(window.PublicKeyCredential&&WA);
+if(canPk)$('#pkLogin').hidden=false;
+if(new URLSearchParams(location.search).get('link')==='expired'){$('#altres').textContent='Länken har redan använts eller gått ut. Skicka en ny.';history.replaceState(null,'','/admin.html')}
+$('#pkLogin').onclick=async e=>{
+ const b=e.currentTarget,r=$('#altres');b.disabled=true;r.textContent='';
+ try{const o=await api('pk-options');const resp=await WA.startAuthentication({optionsJSON:o.options});await api('pk-login',{cid:o.cid,response:resp});await start()}
+ catch(err){r.textContent=err.name==='NotAllowedError'?'Avbrutet.':err.message}
+ b.disabled=false;
+};
+$('#sendLink').onclick=async e=>{
+ const b=e.currentTarget,r=$('#altres');b.disabled=true;r.textContent='Skickar…';
+ try{const j=await api('send-link');r.textContent='✓ Länk skickad till '+j.to+'. Den gäller i 15 minuter.'}catch(err){r.textContent=err.message}
+ b.disabled=false;
+};
+async function loadKeys(){
+ const box=$('#pkList');if(!box)return;
+ try{const j=await api('pk-list');box.innerHTML=j.keys.length?j.keys.map(k=>'<div class="pkrow"><span>'+esc(k.name)+'<small>Tillagd '+new Date(k.at).toLocaleDateString('sv-SE')+(k.used?' · senast använd '+new Date(k.used).toLocaleDateString('sv-SE'):'')+'</small></span><button class="b danger s" data-pk="'+esc(k.id)+'">Ta bort</button></div>').join(''):'<p class="hint" style="margin:0">Inga enheter tillagda än.</p>'}catch{}
+}
+$('#pkAdd').onclick=async e=>{
+ if(!canPk){toast('Den här webbläsaren stöder inte Face ID-inloggning',true);return}
+ const b=e.currentTarget;b.disabled=true;
+ try{const o=await api('pk-reg-options');const resp=await WA.startRegistration({optionsJSON:o.options});
+  const name=/iPhone/.test(navigator.userAgent)?'iPhone':/iPad/.test(navigator.userAgent)?'iPad':/Android/.test(navigator.userAgent)?'Android':/Mac/.test(navigator.userAgent)?'Mac':'Enhet';
+  await api('pk-register',{cid:o.cid,response:resp,name});toast('Face ID tillagt ✓ Nästa gång loggar du in med ett tryck');loadKeys()}
+ catch(err){toast(err.name==='NotAllowedError'?'Avbrutet':err.name==='InvalidStateError'?'Den här enheten är redan tillagd':err.message,true)}
+ b.disabled=false;
+};
+$('#pkList').onclick=async e=>{const b=e.target.closest('[data-pk]');if(!b||!confirm('Ta bort Face ID för den här enheten?'))return;await api('pk-delete',{id:b.dataset.pk}).catch(err=>toast(err.message,true));loadKeys()};
 
 function render(){renderFilms();renderOffers();renderPromo();renderSettings();if(curList!=='news'||!$('#nsub'))renderLists();changed()}
 

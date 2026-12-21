@@ -12,6 +12,11 @@
   <button class="b primary">Logga in</button>
   <p class="err" role="alert"></p>
  </form>
+ <div class="alt">
+  <button class="b ghost" id="pkLogin" hidden>Logga in med Face ID</button>
+  <button class="b ghost" id="sendLink">Glömt lösenordet? Skicka inloggningslänk</button>
+  <p class="hint" id="altres"></p>
+ </div>
 </section>
 
 <section id="app" hidden>
@@ -74,6 +79,9 @@
     <label class="f"><span>Text på startsidan</span><textarea data-s="heroText" rows="3" maxlength="240"></textarea></label>
     <label class="f"><span>Text om studion</span><textarea data-s="studioText" rows="3" maxlength="240"></textarea></label>
    </div>
+   <h2>Inloggning</h2>
+   <p class="hint">Lägg till Face ID (eller fingeravtryck) på din telefon, så slipper du lösenordet. Du kan också alltid få en inloggningslänk till din mejl.</p>
+   <div class="card open"><button class="b primary" id="pkAdd" style="width:100%">Lägg till Face ID på den här enheten</button><div id="pkList" style="margin-top:12px"></div></div>
    <h2>Orderbekräftelser</h2>
    <p class="hint">Kunden får ett mejl direkt efter köp, skickat från din Porkbun-inkorg. Tryck för att skicka ett testmejl till info@ och kontrollera att lösenordet stämmer.</p>
    <div class="card open"><button class="b ghost" id="testmail" style="width:100%">Skicka testmejl</button><p class="hint" id="testmailres" style="margin:12px 0 0"></p></div>
@@ -101,5 +109,5 @@
 
 <div class="toast" id="toast" role="status"></div>
 <input type="file" id="picker" accept="image/*" hidden>
-<script src="/assets/admin.js"></script>
+<script src="/assets/webauthn.js"></script><script src="/assets/admin.js"></script>
 </body></html>

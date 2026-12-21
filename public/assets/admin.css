@@ -147,3 +147,9 @@ h2{font-family:Race,sans-serif;font-style:italic;text-transform:uppercase;font-s
 .newsbox textarea{min-height:180px}
 .sublist{max-height:240px;overflow:auto;font-size:14px;color:var(--mute);border-top:1px solid var(--line);margin-top:12px;padding-top:10px;line-height:1.9;word-break:break-all}
 #csec button{flex:1 0 30%}
+
+#login{align-content:center}
+#login .alt{width:min(380px,100%);display:grid;gap:10px;margin-top:14px}
+#login .alt .b{width:100%}
+.pkrow{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line);font-size:14px}
+.pkrow span{flex:1}.pkrow small{display:block;color:var(--mute);font-size:12px}

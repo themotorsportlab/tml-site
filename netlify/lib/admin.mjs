@@ -5,6 +5,7 @@ import {load, save} from './content.mjs';
 import {testMail} from './mailer.mjs';
 import {summary} from './stats.mjs';
 import {subscribers, sendNews} from './news.mjs';
+import * as pk from './passkey.mjs';
 
 const json = (status, data, headers = {}) => new Response(JSON.stringify(data), {status, headers: {'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...headers}});
 const MAX_IMAGE = 3 * 1024 * 1024;
@@ -13,6 +14,12 @@ const TYPES = [['image/jpeg', b => b[0] === 0xff && b[1] === 0xd8 && b[2] === 0x
 export async function admin(req, {env, stores, ip, transport: deps_transport}) {
   try { password(env); } catch { return json(503, {error: 'Adminpanelen är inte aktiverad: lägg in ADMIN_PASSWORD i Netlify.'}); }
   const action = new URL(req.url).pathname.replace(/^\/api\/admin\/?/, '');
+  const url = new URL(req.url);
+  // One-time email link: opened from the mail app, so it is a GET without an Origin header.
+  if (action === 'link' && req.method === 'GET') {
+    const ok = await pk.useLink(stores.admin, url.searchParams.get('t'));
+    return new Response(null, {status: 303, headers: {Location: '/admin.html' + (ok ? '' : '?link=expired'), 'Cache-Control': 'no-store', ...(ok ? {'Set-Cookie': issue(env)} : {})}});
+  }
   if (req.method !== 'POST') return json(405, {});
   // same-site only (the cookie is SameSite=Strict too)
   if (req.headers.get('origin') !== new URL(req.url).origin) return json(403, {error: 'Nekad'});
@@ -24,6 +31,23 @@ export async function admin(req, {env, stores, ip, transport: deps_transport}) {
     if (!checkPassword(body.password, env)) { await failed(stores.admin, ip); return json(401, {error: 'Fel lösenord'}); }
     await reset(stores.admin, ip);
     return json(200, {ok: true}, {'Set-Cookie': issue(env)});
+  }
+  if (action === 'pk-options') {
+    if (await locked(stores.admin, ip)) return json(429, {error: 'För många försök. Vänta 15 minuter.'});
+    return json(200, await pk.loginOptions(stores.admin, url));
+  }
+  if (action === 'pk-login') {
+    if (await locked(stores.admin, ip)) return json(429, {error: 'För många försök. Vänta 15 minuter.'});
+    let body = {}; try { body = JSON.parse((await req.text()).slice(0, 20000)); } catch {}
+    const r = await pk.login(stores.admin, url, body);
+    if (r.error) { await failed(stores.admin, ip); return json(401, r); }
+    return json(200, {ok: true}, {'Set-Cookie': issue(env)});
+  }
+  if (action === 'send-link') {
+    if (await locked(stores.admin, ip, Date.now(), 'link', 3)) return json(429, {error: 'Länk redan skickad. Kolla mejlen eller vänta 15 minuter.'});
+    await failed(stores.admin, ip, Date.now(), 'link');
+    const r = await pk.sendLink(stores.admin, url, env, deps_transport);
+    return json(r.error ? 400 : 200, r);
   }
   if (action === 'logout') return json(200, {ok: true}, {'Set-Cookie': clear()});
   if (!verify(req, env)) return json(401, {error: 'Logga in'});
@@ -51,6 +75,13 @@ export async function admin(req, {env, stores, ip, transport: deps_transport}) {
   if (action === 'testmail') {
     const r = await testMail(env, deps_transport);
     return json(r.ok ? 200 : 400, r.ok ? r : {error: r.error});
+  }
+  if (action === 'pk-list') return json(200, {keys: (await pk.listKeys(stores.admin)).map(k => ({id: k.id, name: k.name, at: k.at, used: k.used}))});
+  if (action === 'pk-reg-options') return json(200, await pk.registerOptions(stores.admin, url));
+  if (action === 'pk-register' || action === 'pk-delete') {
+    let body = {}; try { body = JSON.parse((await req.text()).slice(0, 20000)); } catch {}
+    const r = action === 'pk-register' ? await pk.register(stores.admin, url, body) : await pk.removeKey(stores.admin, String(body.id || ''));
+    return json(r.error ? 400 : 200, r);
   }
   if (action === 'subs') {
     const {active, pending} = await subscribers(stores);

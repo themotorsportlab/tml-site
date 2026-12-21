@@ -452,3 +452,25 @@ test('SEO: film pages render with video data, unknown films return null, sitemap
   assert.ok(sm.includes('<loc>https://themotorsportlab.com/film/' + f.id + '</loc>'));
   assert.ok(!sm.includes('admin'));
 });
+
+test('admin: one-time email link to the studio inbox signs in once; passkey routes need a session', async () => {
+  const sent = [], transport = {sendMail: async m => { sent.push(m); }};
+  const e2 = {...env, SMTP_USER: 'daniel@themotorsportlab.com', SMTP_PASS: 'x'};
+  const d = {env: e2, stores: stores(), ip: '5.5.5.5', transport};
+  const r = await admin(post('/api/admin/send-link', {email: 'attacker@evil.example'}), d);
+  assert.equal(r.status, 200);
+  assert.equal(sent[0].to, 'info@themotorsportlab.com'); // never an address from the request
+  const link = sent[0].text.match(/https:\S+/)[0];
+  const ok = await admin(new Request(link), d);
+  assert.equal(ok.status, 303); assert.equal(ok.headers.get('location'), '/admin.html');
+  assert.match(ok.headers.get('set-cookie'), /tml_admin=/);
+  const again = await admin(new Request(link), d);
+  assert.match(again.headers.get('location'), /link=expired/); assert.equal(again.headers.get('set-cookie'), null);
+  assert.equal((await admin(new Request(site + '/api/admin/link?t=' + 'a'.repeat(48)), d)).headers.get('set-cookie'), null);
+  await admin(post('/api/admin/send-link', {}), d); await admin(post('/api/admin/send-link', {}), d);
+  assert.equal((await admin(post('/api/admin/send-link', {}), d)).status, 429);
+  for (const a of ['pk-reg-options', 'pk-register', 'pk-list', 'pk-delete']) assert.equal((await admin(post('/api/admin/' + a, {}), d)).status, 401, a);
+  const o = await admin(post('/api/admin/pk-options', {}), d);
+  assert.equal(o.status, 200); assert.ok((await o.json()).options.challenge);
+  assert.equal((await admin(post('/api/admin/pk-login', {cid: 'x', response: {}}), d)).status, 401);
+});
