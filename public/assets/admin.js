@@ -33,7 +33,7 @@ $('#login form').onsubmit=async e=>{
 $('#logout').onclick=async()=>{if(dirty()&&!confirm('Du har osparade ändringar. Logga ut ändå?'))return;await api('logout').catch(()=>{});location.reload()};
 async function start(){
  const j=await api('me');data=j.content;uses=j.uses||{};
- data.campaign||={active:false,name:'',percent:10,from:'',until:''};data.codes||=[];data.settings.payMethods||=['visa','mastercard','amex','applepay','googlepay'];
+ data.campaign||={active:false,name:'',percent:10,from:'',until:''};['partners','cases','quotes','events','faq'].forEach(k=>data[k]||=[]);data.codes||=[];data.settings.payMethods||=['visa','mastercard','amex','applepay','googlepay'];
  saved=JSON.stringify(data);
  $('#login').hidden=true;$('#app').hidden=false;render();
 }
@@ -281,6 +281,7 @@ async function loadStats(){
    '<div class="kpi"><span>Försäljning</span><b>'+nf(t.revenueSEK)+' kr</b><small>'+(cur||'Inga köp än')+'</small></div>'+
    '<div class="kpi"><span>Ordrar</span><b>'+nf(t.orders)+'</b><small>betalda via butiken</small></div>'+
    '<div class="kpi"><span>Konvertering</span><b>'+pct(t.conversion)+'</b><small>besökare som köpte</small></div>'+
+   '<div class="kpi"><span>Nyhetsbrev</span><b>'+nf(s.events.subscribe||0)+'</b><small>nya anmälningar</small></div>'+
    '<div class="kpi"><span>Offertförfrågningar</span><b>'+nf(s.events.quote+s.events.contact)+'</b><small>från butik och kontakt</small></div>'+
   '</div>'+
   (statDays>1?'<div class="panel"><h3>Besökare per dag <small><span style="color:#ff6a2b">■</span> besökare &nbsp;<span style="color:#4ade80">●</span> dag med köp</small></h3>'+dayChart(s.days)+'</div>':'')+
@@ -293,6 +294,7 @@ async function loadStats(){
    '<div class="panel"><h3>Mest tittade filmer</h3>'+barList(films)+'</div>'+
    '<div class="panel"><h3>Lagt i varukorgen</h3>'+barList(items)+'</div>'+
   '</div>'+
+  (Object.keys(s.partners||{}).length?'<div class="panel"><h3>Klick på partners</h3>'+barList(Object.fromEntries(Object.entries(s.partners).map(([id,n])=>[(data.partners||[]).find(p=>p.id===id)?.name||id,n])))+'</div>':'')+
   (Object.keys(s.utm).length?'<div class="panel"><h3>Kampanjlänkar (utm_source)</h3>'+barList(s.utm)+'</div>':'')+
   '<div class="panel orders"><h3>Senaste ordrar</h3>'+(s.orders.length?s.orders.map(o=>'<div class="o"><span>'+esc(o.items.map(i=>i.qty+' × '+i.name).join(', ')||'Order')+'</span><b>'+nf(o.total/100)+' '+o.currency+'</b><small>TML-'+esc(o.id)+(o.code?' · kod '+esc(o.code):'')+'</small><small>'+esc(o.day||'')+'</small></div>').join(''):'<p class="empty">Inga ordrar i perioden.</p>')+'</div>';
  const ch=$('#stats .chart');
@@ -304,7 +306,108 @@ async function loadStats(){
   ch.addEventListener('pointerleave',()=>tip.classList.remove('on'));}
 }
 
-function render(){renderFilms();renderOffers();renderPromo();renderSettings();changed()}
+
+/* ---------- content lists (Innehåll) ---------- */
+const PLACE={home:'Startsidan',films:'Filmsidan',both:'Båda'};
+const LUI={
+ partners:{hint:'Sponsorer och partners. Visas som loggor på startsidan och/eller som ”Presented by” på filmsidan. Länkarna märks som sponsrade. Klick räknas i statistiken. Utan datum syns de hela tiden.',add:'+ Ny partner',
+  sum:x=>[x.name||'Ny partner',PLACE[x.place||'home']+(x.from||x.until?' · '+(x.from||'…')+' – '+(x.until||'…'):'')],thumb:x=>x.logo,
+  fields:[['name','text','Namn',60],['url','url','Länk till deras sida'],['logo','image','Logga (helst PNG med genomskinlig bakgrund)'],['tagline','text','Kort text (visas på filmsidan)',80],['place','place','Var ska den synas?'],['from','date','Från (valfritt)'],['until','date','Till och med (valfritt)']],
+  make:()=>({name:'',url:'',logo:'',tagline:'',place:'home',from:'',until:''})},
+ cases:{hint:'Före och efter: ladda upp en bild på kundens material och en på resultatet, så får besökaren en dragbar jämförelse. Du kan också lägga in en YouTube-länk till den färdiga filmen. De två första visas på startsidan, alla i butiken.',add:'+ Nytt case',
+  sum:x=>[x.title||'Nytt case',[x.service,x.client].filter(Boolean).join(' · ')],thumb:x=>x.after||x.before||(x.yt?'https://i.ytimg.com/vi/'+x.yt+'/hqdefault.jpg':''),
+  fields:[['title','text','Rubrik',80],['client','text','Kund (förare/team)',60],['service','text','Tjänst (t.ex. Race edit)',40],['text','area','Beskrivning',500],['before','image','Före-bild (råmaterial)'],['after','image','Efter-bild (resultat)'],['yt','yt','YouTube-länk till färdiga filmen (valfritt)'],['url','url','Länk, t.ex. till inlägget (valfritt)']],
+  make:()=>({title:'',client:'',service:'',text:'',yt:'',short:false,before:'',after:'',url:''})},
+ quotes:{hint:'Lägg bara in riktiga omdömen som kunden har godkänt att du visar. Loggor visas i en rad under omdömena.',add:'+ Nytt omdöme',
+  sum:x=>[x.name||'Nytt omdöme',x.role||''],thumb:x=>x.logo,
+  fields:[['quote','area','Citat',320],['name','text','Namn',60],['role','text','Roll/team (t.ex. GT4-förare, Team X)',60],['logo','image','Logga (valfritt)'],['url','url','Länk (valfritt)']],
+  make:()=>({quote:'',name:'',role:'',logo:'',url:''})},
+ events:{hint:'Kommande tävlingshelger. Visas på startsidan (4 närmaste) och i butiken. Passerade helger försvinner automatiskt.',add:'+ Ny tävling',
+  sum:x=>[(x.series||'Ny tävling')+(x.track?' – '+x.track:''),x.date?x.date+(x.end&&x.end!==x.date?' – '+x.end:''):'Inget datum'],thumb:null,
+  fields:[['date','date','Startdatum'],['end','date','Slutdatum (valfritt)'],['series','text','Serie (t.ex. STCC, Porsche Carrera Cup)',40],['track','text','Bana (t.ex. Mantorp Park)',60],['note','text','Notering (valfritt)',100]],
+  make:()=>({date:'',end:'',series:'',track:'',note:''})},
+ faq:{hint:'Visas längst ner i butiken. Google kan även visa frågorna direkt i sökresultaten.',add:'+ Ny fråga',
+  sum:x=>[x.q||'Ny fråga',''],thumb:null,
+  fields:[['q','text','Fråga',140],['a','area','Svar',900]],
+  make:()=>({q:'',a:''})},
+};
+let curList='partners',subs=null;
+function fieldHTML(x,[k,type,label,max]){
+ const v=x[k]??'';
+ if(type==='area')return '<label class="f"><span>'+label+'</span><textarea data-k="'+k+'" rows="4" maxlength="'+max+'">'+esc(v)+'</textarea></label>';
+ if(type==='date')return '<label class="f"><span>'+label+'</span><input type="date" data-k="'+k+'" value="'+esc(v)+'"></label>';
+ if(type==='place')return '<label class="f"><span>'+label+'</span><select data-k="'+k+'">'+Object.entries(PLACE).map(([a,b])=>'<option value="'+a+'"'+(v===a?' selected':'')+'>'+b+'</option>').join('')+'</select></label>';
+ if(type==='image')return '<div class="f"><span>'+label+'</span><div class="imgf"><span class="th" style="background-image:url(\''+esc(v)+'\')"></span><div class="acts"><button class="b ghost s" data-up="'+k+'">'+(v?'Byt bild':'Ladda upp')+'</button>'+(v?'<button class="b ghost s" data-rm="'+k+'">Ta bort</button>':'')+'</div></div></div>';
+ if(type==='yt')return '<label class="f"><span>'+label+'</span><input data-k="ytlink" inputmode="url" placeholder="Klistra in länken" value="'+esc(v?(x.short?'https://youtube.com/shorts/':'https://youtu.be/')+v:'')+'"></label>';
+ return '<label class="f"><span>'+label+'</span><input data-k="'+k+'"'+(type==='url'?' type="url" inputmode="url" placeholder="https://"':'')+' maxlength="'+(max||300)+'" value="'+esc(v)+'"></label>';
+}
+function renderLists(){
+ const box=$('#lists');if(!box)return;
+ $$('#csec button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.l===curList));
+ if(curList==='news'){renderNews();return}
+ const ui=LUI[curList],arr=data[curList]||=[];
+ box.innerHTML='<div class="h" style="margin-top:0"><p class="hint" style="margin:0">'+ui.hint+'</p></div><button class="b primary s" id="addItem" style="margin:6px 0 14px">'+ui.add+'</button><div class="list">'+(arr.length?arr.map((x,i)=>{
+  const open=openId==='L:'+x.id,[t,sub]=ui.sum(x),th=ui.thumb?ui.thumb(x):null;
+  return '<div class="card" data-i="'+i+'"><div class="sum" data-open="L:'+esc(x.id)+'">'+(ui.thumb?'<span class="th lthumb" style="background-image:url(\''+esc(th||'')+'\')">'+(th?'':'—')+'</span>':'')+'<span class="meta"><strong>'+esc(t)+'</strong><small>'+esc(sub)+'</small></span><span aria-hidden="true">'+(open?'▴':'▾')+'</span></div>'+
+  (open?'<div class="edit">'+ui.fields.map(f=>fieldHTML(x,f)).join('')+
+   '<div class="acts"><button class="icon" data-act="up" '+(i?'':'disabled')+' aria-label="Flytta upp">▲</button><button class="icon" data-act="down" '+(i<arr.length-1?'':'disabled')+' aria-label="Flytta ner">▼</button><span class="sp"></span><button class="b danger s" data-act="del">Ta bort</button></div></div>':'')+'</div>';
+ }).join(''):'<p class="hint">Inget här än. Sektionen syns inte på sidan förrän du lagt till något.</p>')+'</div>';
+ $('#addItem').onclick=()=>{const x={id:uniqueId(curList+'-'+Date.now().toString(36),arr),...ui.make()};arr.unshift(x);openId='L:'+x.id;render();changed();setTimeout(()=>$('#lists .edit input,#lists .edit textarea')?.focus(),50)};
+}
+$('#csec').onclick=e=>{const b=e.target.closest('[data-l]');if(!b)return;curList=b.dataset.l;openId=null;renderLists();if(curList==='news')loadSubs()};
+$('#lists').addEventListener('input',e=>{
+ if(curList==='news')return;
+ const card=e.target.closest('[data-i]');if(!card)return;const x=data[curList][card.dataset.i],k=e.target.dataset.k;if(!k)return;
+ if(k==='ytlink'){const p=ytParse(e.target.value);e.target.style.borderColor=e.target.value&&!p?'var(--bad)':'';if(p){x.yt=p.id;x.short=!!p.short}else if(!e.target.value){x.yt='';x.short=false}}
+ else x[k]=e.target.value;
+ const [t,sub]=LUI[curList].sum(x);$('.meta strong',card).textContent=t;$('.meta small',card).textContent=sub;
+ changed();
+});
+$('#lists').addEventListener('click',async e=>{
+ if(curList==='news')return;
+ const o=e.target.closest('[data-open]');if(o){openId=openId===o.dataset.open?null:o.dataset.open;renderLists();return}
+ const card=e.target.closest('[data-i]');if(!card)return;const arr=data[curList],i=+card.dataset.i,x=arr[i];
+ const up=e.target.closest('[data-up]');if(up){const p=await uploadImage();if(p){x[up.dataset.up]=p;renderLists();changed()}return}
+ const rm=e.target.closest('[data-rm]');if(rm){x[rm.dataset.rm]='';renderLists();changed();return}
+ const a=e.target.closest('[data-act]');if(!a)return;
+ if(a.dataset.act==='up')move(arr,i,-1);
+ if(a.dataset.act==='down')move(arr,i,1);
+ if(a.dataset.act==='del'&&confirm('Ta bort?')){arr.splice(i,1);openId=null;render();changed()}
+});
+
+/* ---------- newsletter ---------- */
+let draft={subject:'',text:''};
+async function loadSubs(){try{subs=await api('subs')}catch(err){subs={error:err.message}}if(curList==='news')renderNews()}
+function renderNews(){
+ const box=$('#lists');
+ if(!subs){box.innerHTML='<p class="hint">Laddar…</p>';return}
+ if(subs.error){box.innerHTML='<p class="hint" style="color:var(--bad)">'+esc(subs.error)+'</p>';return}
+ const n=subs.active.length;
+ box.innerHTML='<p class="hint">Besökare skriver in sin mejl längst ner på varje sida och bekräftar via en länk (dubbel bekräftelse, som GDPR rekommenderar). Varje utskick får en avregistreringslänk automatiskt.</p>'+
+  '<div class="kpis" style="margin-bottom:16px"><div class="kpi"><span>Prenumeranter</span><b>'+nf(n)+'</b><small>bekräftade</small></div><div class="kpi"><span>Väntar</span><b>'+nf(subs.pending)+'</b><small>har inte bekräftat än</small></div></div>'+
+  '<div class="card open newsbox"><h3 style="margin:0 0 12px">Skriv ett utskick</h3>'+
+  '<label class="f"><span>Ämne</span><input id="nsub" maxlength="150" placeholder="New film: …" value="'+esc(draft.subject)+'"></label>'+
+  '<label class="f"><span>Text (skriv på engelska, länkar fungerar som vanliga länkar)</span><textarea id="ntext" rows="8" maxlength="20000" placeholder="Hi,\n\nOur new film is out: https://themotorsportlab.com/films\n\nDaniel">'+esc(draft.text)+'</textarea></label>'+
+  '<div class="acts"><button class="b ghost s" id="ntest">Skicka test till mig</button><span class="sp"></span><button class="b primary s" id="nsend" '+(n?'':'disabled')+'>Skicka till '+nf(n)+'</button></div><p class="hint" id="nres" style="margin:12px 0 0"></p></div>'+
+  (n?'<div class="card open" style="margin-top:16px"><div class="acts"><strong style="flex:1">Bekräftade adresser</strong><button class="b ghost s" id="ncopy">Kopiera alla</button></div><div class="sublist">'+subs.active.map(s=>esc(s.email)).join('<br>')+'</div></div>':'');
+ $('#nsub').oninput=e=>draft.subject=e.target.value;$('#ntext').oninput=e=>draft.text=e.target.value;
+ $('#ntest').onclick=()=>sendNews(true);$('#nsend').onclick=()=>sendNews(false);
+ if($('#ncopy'))$('#ncopy').onclick=async e=>{try{await navigator.clipboard.writeText(subs.active.map(s=>s.email).join(', '));toast('Kopierat')}catch{prompt('Kopiera',subs.active.map(s=>s.email).join(', '))}};
+}
+async function sendNews(test){
+ const r=$('#nres');r.style.color='';
+ if(!draft.subject.trim()||!draft.text.trim()){r.textContent='Skriv både ämne och text.';r.style.color='var(--bad)';return}
+ if(!test&&!confirm('Skicka ”'+draft.subject+'” till '+subs.active.length+' prenumeranter nu? Det går inte att ångra.'))return;
+ $$('#ntest,#nsend').forEach(b=>b.disabled=true);
+ try{
+  if(test){const j=await api('news',{...draft,test:true});r.textContent='✓ Test skickat till '+j.to+'.';r.style.color='var(--ok)'}
+  else{let offset=0,sent=0,failed=[];for(;;){r.textContent='Skickar… '+sent+' av '+subs.active.length;const j=await api('news',{...draft,offset});sent+=j.sent;failed.push(...j.failed);offset=j.next;if(j.done)break}
+   r.textContent='✓ Skickat till '+sent+(failed.length?'. Misslyckades: '+failed.join(', '):'.');r.style.color=failed.length?'var(--bad)':'var(--ok)';if(!failed.length)draft={subject:'',text:''}}
+ }catch(err){r.textContent='✗ '+err.message;r.style.color='var(--bad)'}
+ $$('#ntest,#nsend').forEach(b=>b.disabled=false);
+}
+
+function render(){renderFilms();renderOffers();renderPromo();renderSettings();if(curList!=='news'||!$('#nsub'))renderLists();changed()}
 
 /* ---------- boot ---------- */
 start().catch(err=>{showLogin();if(!/Logga in/.test(err.message))$('.err').textContent=err.message});

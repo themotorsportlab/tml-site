@@ -43,6 +43,41 @@ const period = (p, name) => {
   return {from, until};
 };
 
+
+// Lists edited in the admin "Innehåll" tab. Each field: [key, type, max, label, required]
+export const LISTS = {
+  partners: {max: 20, label: 'Partner', fields: [['name', 'text', 60, 'namn', true], ['url', 'url', 300, 'länk'], ['logo', 'image', 0, 'logga'], ['tagline', 'text', 80, 'kort text'], ['place', 'place', 0, 'placering'], ['from', 'date', 0, 'startdatum'], ['until', 'date', 0, 'slutdatum']]},
+  cases: {max: 30, label: 'Case', fields: [['title', 'text', 80, 'rubrik', true], ['client', 'text', 60, 'kund'], ['service', 'text', 40, 'tjänst'], ['text', 'text', 500, 'beskrivning'], ['yt', 'yt', 0, 'YouTube'], ['short', 'bool'], ['before', 'image', 0, 'före-bild'], ['after', 'image', 0, 'efter-bild'], ['url', 'url', 300, 'länk']]},
+  quotes: {max: 30, label: 'Omdöme', fields: [['quote', 'text', 320, 'citat', true], ['name', 'text', 60, 'namn', true], ['role', 'text', 60, 'roll/team'], ['logo', 'image', 0, 'logga'], ['url', 'url', 300, 'länk']]},
+  events: {max: 100, label: 'Tävling', fields: [['date', 'date', 0, 'datum', true], ['end', 'date', 0, 'slutdatum'], ['series', 'text', 40, 'serie', true], ['track', 'text', 60, 'bana', true], ['note', 'text', 100, 'notering']]},
+  faq: {max: 40, label: 'Fråga', fields: [['q', 'text', 140, 'fråga', true], ['a', 'text', 900, 'svar', true]]},
+};
+function listOf(input, name) {
+  const def = LISTS[name], arr = input[name] ?? [];
+  if (!Array.isArray(arr) || arr.length > def.max) throw Error('Max ' + def.max + ' i ' + name);
+  const seen = new Set();
+  return arr.map((x, i) => {
+    const n = def.label + ' ' + (i + 1);
+    const id = String(x?.id || '');
+    if (!SLUG.test(id) || seen.has(id)) throw Error(n + ': ogiltigt id');
+    seen.add(id);
+    const out = {id};
+    for (const [k, type, max, label, required] of def.fields) {
+      const v = x[k];
+      if (type === 'text') out[k] = str(v ?? '', max, n + ' ' + label, {required: !!required});
+      else if (type === 'url') out[k] = url(v ?? '', n + ' ' + label);
+      else if (type === 'bool') out[k] = v === true;
+      else if (type === 'date') { out[k] = date(v, n + ' ' + label); if (required && !out[k]) throw Error(n + ': ' + label + ' saknas'); }
+      else if (type === 'image') { const im = str(v ?? '', 80, n + ' ' + label, {required: false}); if (im && !IMAGE.test(im)) throw Error(n + ': ogiltig ' + label); out[k] = im; }
+      else if (type === 'yt') { const y = str(v ?? '', 11, n + ' ' + label, {required: false}); if (y && !YT.test(y)) throw Error(n + ': YouTube-länken känns inte igen'); out[k] = y; }
+      else if (type === 'place') out[k] = ['home', 'films', 'both'].includes(v) ? v : 'home';
+    }
+    if (out.until && out.from && out.from > out.until) throw Error(n + ': slutdatum före startdatum');
+    if (out.end && out.date && out.end < out.date) throw Error(n + ': slutdatum före startdatum');
+    return out;
+  });
+}
+
 // Throws a readable error (shown in the admin) or returns a clean copy.
 export function validate(input) {
   if (!input || typeof input !== 'object') throw Error('Ogiltigt innehåll');
@@ -123,14 +158,16 @@ export function validate(input) {
     return {code, percent: pct(c.percent, code), active: c.active !== false, maxUses, ...period(c, code)};
   });
 
-  return {rev: Number.isInteger(input.rev) ? input.rev : 0, settings, currencies: CURRENCIES, rates, offers, films, campaign, codes};
+  const lists = Object.fromEntries(Object.keys(LISTS).map(k => [k, listOf(input, k)]));
+  if (lists.events.length) lists.events.sort((a, b) => a.date.localeCompare(b.date));
+  return {rev: Number.isInteger(input.rev) ? input.rev : 0, settings, currencies: CURRENCIES, rates, offers, films, campaign, codes, ...lists};
 }
 
 const KEY = 'site';
 export async function load(store) {
   try {
     const saved = await store.get(KEY, {type: 'json'});
-    if (saved) return saved;
+    if (saved) { for (const k of Object.keys(LISTS)) if (!(k in saved)) saved[k] = DEFAULT[k] || []; return saved; }
   } catch (err) { console.error('content load', err?.message); }
   return DEFAULT;
 }

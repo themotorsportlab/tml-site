@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {lineItems, tax, mode, pay, webhook, status, withdraw} from './netlify/lib/core.mjs';
 import {validate, save, load, DEFAULT} from './netlify/lib/content.mjs';
+import {subscribe, sendNews, subscribers} from './netlify/lib/news.mjs';
 import {admin, media} from './netlify/lib/admin.mjs';
 import {issue, verify} from './netlify/lib/auth.mjs';
 
@@ -371,4 +372,63 @@ test('withdrawal function: validates, stores, confirms to the customer and notif
 test('order confirmation links the terms and the withdrawal form', () => {
   const m = confirmation({id: 'cs_test_abcdefgh12345678', currency: 'eur', amount_total: 9990, customer_details: {name: 'Anna Berg'}}, [{description: 'Race edits', quantity: 1, amount_total: 9990}], {replyTo: 'info@themotorsportlab.com'});
   assert.match(m.text, /withdraw\.html/); assert.match(m.html, /refunds\.html/); assert.match(m.html, /terms\.html/);
+});
+
+const listStore = () => { const m = new Map(); return {m,
+  get: async (k, o) => m.has(k) ? (o?.type === 'json' ? JSON.parse(m.get(k)) : m.get(k)) : null,
+  setJSON: async (k, v) => m.set(k, JSON.stringify(v)), delete: async k => m.delete(k),
+  list: async ({prefix}) => ({blobs: [...m.keys()].filter(k => k.startsWith(prefix)).map(key => ({key}))})}; };
+
+test('content lists: partners, cases, quotes, events and FAQ validate and sort', () => {
+  const c = clone(DEFAULT);
+  assert.ok(validate(c).faq.length >= 5);
+  c.partners = [{id: 'p1', name: 'Tyre Co', url: 'https://tyre.example', logo: '/media/abcdefabcdefabcdefabcdef', place: 'both', from: '2027-01-01', until: '2027-02-01'}];
+  c.cases = [{id: 'c1', title: 'Race edit for X', yt: 'dQw4w9WgXcQ', before: '/assets/grid.webp', after: '/assets/day.webp'}];
+  c.quotes = [{id: 'q1', quote: 'Great work', name: 'Anna'}];
+  c.events = [{id: 'e2', date: '2027-06-10', series: 'STCC', track: 'Mantorp'}, {id: 'e1', date: '2027-05-01', end: '2027-05-02', series: 'Carrera Cup', track: 'Anderstorp'}];
+  const v = validate(c);
+  assert.equal(v.partners[0].place, 'both');
+  assert.deepEqual(v.events.map(e => e.id), ['e1', 'e2']);
+  assert.throws(() => validate({...c, partners: [{id: 'p1', name: 'X', url: 'javascript:alert(1)'}]}), /https/);
+  assert.throws(() => validate({...c, partners: [{id: 'p1', name: 'X', logo: 'https://evil.example/x.png'}]}), /logga/);
+  assert.throws(() => validate({...c, quotes: [{id: 'q1', quote: '', name: 'A'}]}), /citat/);
+  assert.throws(() => validate({...c, events: [{id: 'e1', date: '2027-05-03', end: '2027-05-01', series: 'S', track: 'T'}]}), /slutdatum/);
+  assert.throws(() => validate({...c, faq: [{id: 'f', q: 'Q'}]}), /svar/);
+});
+
+test('saved content without the new lists gets the default FAQ', async () => {
+  const st = memStore(); const old = clone(DEFAULT); delete old.faq; delete old.partners;
+  await st.setJSON('site', old);
+  const c = await load(st);
+  assert.equal(c.faq.length, DEFAULT.faq.length); assert.deepEqual(c.partners, []);
+});
+
+test('newsletter: double opt-in, confirm, unsubscribe, batch send with unsubscribe link', async () => {
+  const s = {...stores(), subs: listStore()}, sent = [];
+  const transport = {sendMail: async m => { sent.push(m); }};
+  const env = {SMTP_USER: 'daniel@themotorsportlab.com', SMTP_PASS: 'x'};
+  const d = {env, stores: s, ip: '9.9.9.9', transport};
+  assert.equal((await subscribe(post('/api/subscribe', {email: 'bad'}), d)).status, 400);
+  assert.equal((await subscribe(post('/api/subscribe', {email: 'a@b.se'}, {origin: 'https://evil.example'}), d)).status, 403);
+  await subscribe(post('/api/subscribe', {email: 'bot@spam.example', website: 'x'}), d); // honeypot: nothing stored
+  assert.equal(s.subs.m.size, 0);
+  const r = await subscribe(post('/api/subscribe', {email: 'Fan@Example.com'}), d);
+  assert.equal(r.status, 200); assert.equal((await r.json()).mailed, true);
+  const link = sent[0].text.match(/https:\S+/)[0];
+  assert.equal((await subscribers(s)).active.length, 0);
+  const c = await subscribe(new Request(link), d);
+  assert.equal(c.status, 303); assert.match(c.headers.get('location'), /news=confirmed/);
+  assert.equal((await subscribers(s)).active.length, 1);
+  const bad = await subscribe(new Request(link.replace(/t=[a-f0-9]+/, 't=' + '0'.repeat(32))), d);
+  assert.match(bad.headers.get('location'), /invalid/);
+  sent.length = 0;
+  assert.equal((await sendNews({stores: s, env, transport, origin: site, subject: '', text: 'x'})).error, 'Skriv både ämne och text.');
+  const out = await sendNews({stores: s, env, transport, origin: site, subject: 'New film', text: 'Watch it'});
+  assert.equal(out.sent, 1); assert.equal(out.done, true);
+  assert.equal(sent[0].to, 'Fan@Example.com');
+  const unsub = sent[0].text.match(/Unsubscribe: (\S+)/)[1];
+  assert.ok(sent[0].headers['List-Unsubscribe']);
+  const u = await subscribe(new Request(unsub), d);
+  assert.match(u.headers.get('location'), /news=bye/);
+  assert.equal((await subscribers(s)).active.length, 0);
 });

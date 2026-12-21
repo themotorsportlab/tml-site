@@ -4,6 +4,7 @@ import {issue, clear, verify, checkPassword, locked, failed, reset, password} fr
 import {load, save} from './content.mjs';
 import {testMail} from './mailer.mjs';
 import {summary} from './stats.mjs';
+import {subscribers, sendNews} from './news.mjs';
 
 const json = (status, data, headers = {}) => new Response(JSON.stringify(data), {status, headers: {'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...headers}});
 const MAX_IMAGE = 3 * 1024 * 1024;
@@ -50,6 +51,16 @@ export async function admin(req, {env, stores, ip, transport: deps_transport}) {
   if (action === 'testmail') {
     const r = await testMail(env, deps_transport);
     return json(r.ok ? 200 : 400, r.ok ? r : {error: r.error});
+  }
+  if (action === 'subs') {
+    const {active, pending} = await subscribers(stores);
+    return json(200, {ok: true, active: active.map(s => ({email: s.email, at: s.confirmedAt || s.at})), pending});
+  }
+  if (action === 'news') {
+    let body = {};
+    try { body = JSON.parse((await req.text()).slice(0, 25000)); } catch {}
+    const r = await sendNews({stores, env, transport: deps_transport, origin: new URL(req.url).origin, ...body, offset: Number.isInteger(body.offset) && body.offset >= 0 ? body.offset : 0, test: body.test === true});
+    return json(r.error ? 400 : 200, r);
   }
   if (action === 'upload') {
     const buf = Buffer.from(await req.arrayBuffer());

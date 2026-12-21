@@ -1,431 +1,482 @@
 {
- "rev": 1,
- "settings": {
-  "email": "motorsportlab@hotmail.com",
-  "youtube": "https://www.youtube.com/@themotorsportlab-tv",
-  "tiktok": "https://www.tiktok.com/@themotorsportlab",
-  "heroText": "Independent racing films and technical explainers, plus a creative studio for drivers and teams.",
-  "studioText": "Video, graphics and sponsor materials for drivers and teams. Fixed-price packages you can book today.",
-  "payMethods": [
-   "visa",
-   "mastercard",
-   "amex",
-   "applepay",
-   "googlepay"
+  "rev": 1,
+  "settings": {
+    "email": "motorsportlab@hotmail.com",
+    "youtube": "https://www.youtube.com/@themotorsportlab-tv",
+    "tiktok": "https://www.tiktok.com/@themotorsportlab",
+    "heroText": "Independent racing films and technical explainers, plus a creative studio for drivers and teams.",
+    "studioText": "Video, graphics and sponsor materials for drivers and teams. Fixed-price packages you can book today.",
+    "payMethods": [
+      "visa",
+      "mastercard",
+      "amex",
+      "applepay",
+      "googlepay"
+    ]
+  },
+  "currencies": [
+    "EUR",
+    "SEK",
+    "USD",
+    "GBP",
+    "NOK",
+    "DKK",
+    "CAD",
+    "AUD"
+  ],
+  "rates": {
+    "EUR": 1,
+    "SEK": 11.283,
+    "USD": 1.0704,
+    "GBP": 0.8365,
+    "NOK": 10.7,
+    "DKK": 7.4756,
+    "CAD": 1.5453,
+    "AUD": 1.6548
+  },
+  "offers": [
+    {
+      "id": "race-edits",
+      "name": "Race edits",
+      "kind": "pay",
+      "text": "A 15–25 second vertical film cut from your footage. Includes English captions, your branding and one revision. First cut within three working days of receiving your material and agreeing the brief.",
+      "image": "/assets/night.webp",
+      "prices": {
+        "EUR": 150,
+        "SEK": 1690,
+        "USD": 160,
+        "GBP": 125,
+        "NOK": 1600,
+        "DKK": 1120,
+        "CAD": 230,
+        "AUD": 250
+      }
+    },
+    {
+      "id": "sponsor-decks",
+      "name": "Sponsor decks",
+      "kind": "pay",
+      "text": "A branded PDF introducing your driver, series and partnership options. We build it from your photos, results and verified audience figures.",
+      "image": "/assets/grid.webp",
+      "prices": {
+        "EUR": 99,
+        "SEK": 1120,
+        "USD": 105,
+        "GBP": 83,
+        "NOK": 1060,
+        "DKK": 740,
+        "CAD": 155,
+        "AUD": 165
+      }
+    },
+    {
+      "id": "driver-pack",
+      "name": "Driver pack",
+      "kind": "pay",
+      "text": "Three race weekend graphics, three English captions and a three-page sponsor deck. Send your race photos, colours, approved logos and results.",
+      "image": "/assets/dunne.webp",
+      "prices": {
+        "EUR": 149,
+        "SEK": 1680,
+        "USD": 159,
+        "GBP": 124,
+        "NOK": 1590,
+        "DKK": 1110,
+        "CAD": 229,
+        "AUD": 245
+      }
+    },
+    {
+      "id": "social-media",
+      "name": "Social media management",
+      "kind": "monthly",
+      "text": "A monthly plan for one channel with two short edits and four image posts, using your material. You approve the content before publication.",
+      "image": "/assets/day.webp",
+      "prices": {
+        "EUR": 199,
+        "SEK": 2250,
+        "USD": 215,
+        "GBP": 165,
+        "NOK": 2130,
+        "DKK": 1490,
+        "CAD": 310,
+        "AUD": 330
+      }
+    },
+    {
+      "id": "weekend-graphics",
+      "name": "Race weekend graphics",
+      "kind": "quote",
+      "text": "A matching set of schedule, qualifying and result graphics in feed and story sizes.",
+      "image": "/assets/grid.webp"
+    },
+    {
+      "id": "onboard-lap",
+      "name": "Onboard lap breakdown",
+      "kind": "quote",
+      "text": "A narrated lap using your onboard footage and synchronised speed, braking or throttle data where available.",
+      "image": "/assets/night.webp"
+    },
+    {
+      "id": "sponsor-reports",
+      "name": "Sponsor reports",
+      "kind": "quote",
+      "text": "A post-event PDF covering results, partner visibility and audience figures from your analytics.",
+      "image": "/assets/day.webp"
+    },
+    {
+      "id": "cutdowns",
+      "name": "Short-form cutdowns",
+      "kind": "quote",
+      "text": "Turn a full interview or race recap into three vertical clips with English subtitles.",
+      "image": "/assets/dunne.webp"
+    },
+    {
+      "id": "thumbnails",
+      "name": "YouTube thumbnails",
+      "kind": "quote",
+      "text": "Two cover concepts for your next film using your own race photos. Includes a mobile preview.",
+      "image": "/assets/grid.webp"
+    }
+  ],
+  "films": [
+    {
+      "id": "horner-ryan",
+      "cat": "Formula 1",
+      "title": "Could Christian Horner run Ferrari?",
+      "yt": "H13f14GqW4E",
+      "short": true,
+      "time": "0:34",
+      "cover": ""
+    },
+    {
+      "id": "daytona-stereo",
+      "cat": "Endurance",
+      "title": "The Rolex 24 in five minutes",
+      "yt": "_Mz1dlonf6o",
+      "short": false,
+      "time": "5:01",
+      "cover": ""
+    },
+    {
+      "id": "is-formula-1-destroying-itself",
+      "cat": "Formula 1",
+      "title": "Is Formula 1 destroying itself?",
+      "yt": "p7aAq1IgYfY",
+      "short": false,
+      "time": "9:57",
+      "cover": ""
+    },
+    {
+      "id": "dunne",
+      "cat": "IndyCar",
+      "title": "Alex Dunne. Did F1 miss out?",
+      "yt": "0mhQTe-xVZ0",
+      "short": true,
+      "time": "0:31",
+      "cover": ""
+    },
+    {
+      "id": "anderstorp",
+      "cat": "IndyCar",
+      "title": "Could IndyCar race at Anderstorp?",
+      "yt": "XGoeqNBQ3Ns",
+      "short": true,
+      "time": "0:30",
+      "cover": ""
+    },
+    {
+      "id": "daytona",
+      "cat": "Endurance",
+      "title": "Daytona 2027. Who’s on the grid?",
+      "yt": "wX_rLZpiWH0",
+      "short": true,
+      "time": "2:00",
+      "cover": ""
+    },
+    {
+      "id": "v10-test",
+      "cat": "Formula 1",
+      "title": "Can you pick out the V10?",
+      "yt": "n_fuxgrK6B4",
+      "short": true,
+      "time": "0:14",
+      "cover": ""
+    },
+    {
+      "id": "verstappen-mark",
+      "cat": "Formula 1",
+      "title": "Could Max win in the slowest car?",
+      "yt": "qKc7kfcDVm8",
+      "short": true,
+      "time": "0:33",
+      "cover": ""
+    },
+    {
+      "id": "short-01-overtake-without-passing",
+      "cat": "Strategy",
+      "title": "The pass you never saw",
+      "yt": "HxWA6wTTlTA",
+      "short": true,
+      "time": "0:24",
+      "cover": ""
+    },
+    {
+      "id": "overcut",
+      "cat": "Strategy",
+      "title": "How older tyres can win a position",
+      "yt": "RQ_tefJs6gY",
+      "short": true,
+      "time": "0:30",
+      "cover": ""
+    },
+    {
+      "id": "antonelli-cinematic",
+      "cat": "Formula 1",
+      "title": "Antonelli and the maths behind P9",
+      "yt": "736p_oq5Ztk",
+      "short": true,
+      "time": "0:50",
+      "cover": ""
+    },
+    {
+      "id": "03-half-electric",
+      "cat": "Engineering",
+      "title": "Is F1 really half electric?",
+      "yt": "RBppX0lsbOE",
+      "short": true,
+      "time": "0:26",
+      "cover": ""
+    },
+    {
+      "id": "anderstorp-1978",
+      "cat": "Formula 1",
+      "title": "The F1 car that won every race it entered",
+      "yt": "",
+      "short": false,
+      "time": "0:53",
+      "cover": ""
+    },
+    {
+      "id": "gt3-deal",
+      "cat": "GT3",
+      "title": "Why Porsche tilted its flat-six",
+      "yt": "",
+      "short": false,
+      "time": "0:28",
+      "cover": ""
+    },
+    {
+      "id": "cota-austin",
+      "cat": "IndyCar",
+      "title": "F1 vs IndyCar at COTA",
+      "yt": "",
+      "short": false,
+      "time": "0:27",
+      "cover": ""
+    },
+    {
+      "id": "stroll",
+      "cat": "Formula 1",
+      "title": "Has Lance Stroll earned another season?",
+      "yt": "",
+      "short": false,
+      "time": "0:28",
+      "cover": ""
+    },
+    {
+      "id": "blind-seat",
+      "cat": "Formula 1",
+      "title": "Three clues. One driver.",
+      "yt": "",
+      "short": false,
+      "time": "0:21",
+      "cover": ""
+    },
+    {
+      "id": "inside-f1-fuel",
+      "cat": "Engineering",
+      "title": "How did fuel escape in Bahrain?",
+      "yt": "",
+      "short": false,
+      "time": "0:36",
+      "cover": ""
+    },
+    {
+      "id": "inside-f1-v3",
+      "cat": "Engineering",
+      "title": "Where does an F1 car carry its fuel?",
+      "yt": "",
+      "short": false,
+      "time": "0:16",
+      "cover": ""
+    },
+    {
+      "id": "zandvoort-2026",
+      "cat": "Formula 1",
+      "title": "Zandvoort, Turn 14. An illustration",
+      "yt": "",
+      "short": false,
+      "time": "0:15",
+      "cover": ""
+    },
+    {
+      "id": "racing-lines",
+      "cat": "Engineering",
+      "title": "Two lines through one corner",
+      "yt": "",
+      "short": false,
+      "time": "0:08",
+      "cover": ""
+    },
+    {
+      "id": "how-an-undercut-wins-a-race",
+      "cat": "Strategy",
+      "title": "How an undercut wins a race",
+      "yt": "",
+      "short": false,
+      "time": "4:13",
+      "cover": ""
+    },
+    {
+      "id": "short-02-when-the-undercut-fails",
+      "cat": "Strategy",
+      "title": "When the undercut fails",
+      "yt": "",
+      "short": false,
+      "time": "0:27",
+      "cover": ""
+    },
+    {
+      "id": "undercut",
+      "cat": "Strategy",
+      "title": "One lap earlier. One place ahead?",
+      "yt": "",
+      "short": false,
+      "time": "0:30",
+      "cover": ""
+    },
+    {
+      "id": "shorter-races-150bpm",
+      "cat": "Formula 1",
+      "title": "Shorter Grands Prix in 2027?",
+      "yt": "",
+      "short": false,
+      "time": "0:24",
+      "cover": ""
+    },
+    {
+      "id": "01-full-throttle",
+      "cat": "Engineering",
+      "title": "Flat out and losing speed",
+      "yt": "",
+      "short": false,
+      "time": "0:32",
+      "cover": ""
+    },
+    {
+      "id": "02-spa-2000",
+      "cat": "Formula 1",
+      "title": "Spa 2000 through Zonta’s eyes",
+      "yt": "",
+      "short": false,
+      "time": "0:39",
+      "cover": ""
+    },
+    {
+      "id": "04-faster-lap",
+      "cat": "Strategy",
+      "title": "Slow down for a faster lap?",
+      "yt": "",
+      "short": false,
+      "time": "0:29",
+      "cover": ""
+    },
+    {
+      "id": "05-family-tickets",
+      "cat": "Formula 1",
+      "title": "The cost of a family race weekend",
+      "yt": "",
+      "short": false,
+      "time": "0:22",
+      "cover": ""
+    },
+    {
+      "id": "06-spa-calendar",
+      "cat": "Formula 1",
+      "title": "What happens when Spa skips a year?",
+      "yt": "",
+      "short": false,
+      "time": "0:30",
+      "cover": ""
+    },
+    {
+      "id": "welcome-mark",
+      "cat": "Studio",
+      "title": "Meet The Motorsport Lab",
+      "yt": "",
+      "short": false,
+      "time": "0:41",
+      "cover": ""
+    }
+  ],
+  "campaign": {
+    "active": false,
+    "name": "",
+    "percent": 10,
+    "from": "",
+    "until": ""
+  },
+  "codes": [],
+  "partners": [],
+  "cases": [],
+  "quotes": [],
+  "events": [],
+  "faq": [
+    {
+      "id": "speed",
+      "q": "How fast will I get my race edit?",
+      "a": "The first cut arrives within three working days of agreeing the brief and receiving your material. Delivery times for other packages are stated in each package, or confirmed in your quote."
+    },
+    {
+      "id": "material",
+      "q": "What do I need to send you?",
+      "a": "Your footage, photos, results and approved logos, plus anything your sponsors require. A link from WeTransfer, Google Drive or Dropbox works well."
+    },
+    {
+      "id": "revisions",
+      "q": "How many revisions are included?",
+      "a": "Each package states its included revisions; a race edit includes one. Further changes can be added for a small fee, agreed before we start."
+    },
+    {
+      "id": "formats",
+      "q": "What formats do you deliver?",
+      "a": "Everything is delivered digitally: vertical video for Reels, TikTok and Shorts, PDF decks, and graphics in feed and story sizes. Tell us if you need something else."
+    },
+    {
+      "id": "publish",
+      "q": "Will you post anything without my approval?",
+      "a": "No. You review every piece and nothing is published before you have approved it."
+    },
+    {
+      "id": "rights",
+      "q": "Can I use the content with my sponsors?",
+      "a": "Yes. Once your order is paid you can use the delivered files freely on your own channels and with your partners and sponsors."
+    },
+    {
+      "id": "pay",
+      "q": "How do I pay?",
+      "a": "Fixed-price packages are paid securely by card, Apple Pay or Google Pay through Stripe, in eight currencies. Custom work is quoted first and invoiced once you accept."
+    },
+    {
+      "id": "cancel",
+      "q": "Can I cancel an order?",
+      "a": "Yes, you have a 14-day right of withdrawal. If we have already started, you pay for the work done so far. See our refund policy or use the withdrawal form."
+    },
+    {
+      "id": "teams",
+      "q": "Do you work with teams and series as well as drivers?",
+      "a": "Yes. Add the services you need to the cart and request a quote, or email us with the scope and season."
+    }
   ]
- },
- "currencies": [
-  "EUR",
-  "SEK",
-  "USD",
-  "GBP",
-  "NOK",
-  "DKK",
-  "CAD",
-  "AUD"
- ],
- "rates": {
-  "EUR": 1,
-  "SEK": 11.283,
-  "USD": 1.0704,
-  "GBP": 0.8365,
-  "NOK": 10.7,
-  "DKK": 7.4756,
-  "CAD": 1.5453,
-  "AUD": 1.6548
- },
- "offers": [
-  {
-   "id": "race-edits",
-   "name": "Race edits",
-   "kind": "pay",
-   "text": "A 15–25 second vertical film cut from your footage. Includes English captions, your branding and one revision. First cut within three working days of receiving your material and agreeing the brief.",
-   "image": "/assets/night.webp",
-   "prices": {
-    "EUR": 150,
-    "SEK": 1690,
-    "USD": 160,
-    "GBP": 125,
-    "NOK": 1600,
-    "DKK": 1120,
-    "CAD": 230,
-    "AUD": 250
-   }
-  },
-  {
-   "id": "sponsor-decks",
-   "name": "Sponsor decks",
-   "kind": "pay",
-   "text": "A branded PDF introducing your driver, series and partnership options. We build it from your photos, results and verified audience figures.",
-   "image": "/assets/grid.webp",
-   "prices": {
-    "EUR": 99,
-    "SEK": 1120,
-    "USD": 105,
-    "GBP": 83,
-    "NOK": 1060,
-    "DKK": 740,
-    "CAD": 155,
-    "AUD": 165
-   }
-  },
-  {
-   "id": "driver-pack",
-   "name": "Driver pack",
-   "kind": "pay",
-   "text": "Three race weekend graphics, three English captions and a three-page sponsor deck. Send your race photos, colours, approved logos and results.",
-   "image": "/assets/dunne.webp",
-   "prices": {
-    "EUR": 149,
-    "SEK": 1680,
-    "USD": 159,
-    "GBP": 124,
-    "NOK": 1590,
-    "DKK": 1110,
-    "CAD": 229,
-    "AUD": 245
-   }
-  },
-  {
-   "id": "social-media",
-   "name": "Social media management",
-   "kind": "monthly",
-   "text": "A monthly plan for one channel with two short edits and four image posts, using your material. You approve the content before publication.",
-   "image": "/assets/day.webp",
-   "prices": {
-    "EUR": 199,
-    "SEK": 2250,
-    "USD": 215,
-    "GBP": 165,
-    "NOK": 2130,
-    "DKK": 1490,
-    "CAD": 310,
-    "AUD": 330
-   }
-  },
-  {
-   "id": "weekend-graphics",
-   "name": "Race weekend graphics",
-   "kind": "quote",
-   "text": "A matching set of schedule, qualifying and result graphics in feed and story sizes.",
-   "image": "/assets/grid.webp"
-  },
-  {
-   "id": "onboard-lap",
-   "name": "Onboard lap breakdown",
-   "kind": "quote",
-   "text": "A narrated lap using your onboard footage and synchronised speed, braking or throttle data where available.",
-   "image": "/assets/night.webp"
-  },
-  {
-   "id": "sponsor-reports",
-   "name": "Sponsor reports",
-   "kind": "quote",
-   "text": "A post-event PDF covering results, partner visibility and audience figures from your analytics.",
-   "image": "/assets/day.webp"
-  },
-  {
-   "id": "cutdowns",
-   "name": "Short-form cutdowns",
-   "kind": "quote",
-   "text": "Turn a full interview or race recap into three vertical clips with English subtitles.",
-   "image": "/assets/dunne.webp"
-  },
-  {
-   "id": "thumbnails",
-   "name": "YouTube thumbnails",
-   "kind": "quote",
-   "text": "Two cover concepts for your next film using your own race photos. Includes a mobile preview.",
-   "image": "/assets/grid.webp"
-  }
- ],
- "films": [
-  {
-   "id": "horner-ryan",
-   "cat": "Formula 1",
-   "title": "Could Christian Horner run Ferrari?",
-   "yt": "H13f14GqW4E",
-   "short": true,
-   "time": "0:34",
-   "cover": ""
-  },
-  {
-   "id": "daytona-stereo",
-   "cat": "Endurance",
-   "title": "The Rolex 24 in five minutes",
-   "yt": "_Mz1dlonf6o",
-   "short": false,
-   "time": "5:01",
-   "cover": ""
-  },
-  {
-   "id": "is-formula-1-destroying-itself",
-   "cat": "Formula 1",
-   "title": "Is Formula 1 destroying itself?",
-   "yt": "p7aAq1IgYfY",
-   "short": false,
-   "time": "9:57",
-   "cover": ""
-  },
-  {
-   "id": "dunne",
-   "cat": "IndyCar",
-   "title": "Alex Dunne. Did F1 miss out?",
-   "yt": "0mhQTe-xVZ0",
-   "short": true,
-   "time": "0:31",
-   "cover": ""
-  },
-  {
-   "id": "anderstorp",
-   "cat": "IndyCar",
-   "title": "Could IndyCar race at Anderstorp?",
-   "yt": "XGoeqNBQ3Ns",
-   "short": true,
-   "time": "0:30",
-   "cover": ""
-  },
-  {
-   "id": "daytona",
-   "cat": "Endurance",
-   "title": "Daytona 2027. Who’s on the grid?",
-   "yt": "wX_rLZpiWH0",
-   "short": true,
-   "time": "2:00",
-   "cover": ""
-  },
-  {
-   "id": "v10-test",
-   "cat": "Formula 1",
-   "title": "Can you pick out the V10?",
-   "yt": "n_fuxgrK6B4",
-   "short": true,
-   "time": "0:14",
-   "cover": ""
-  },
-  {
-   "id": "verstappen-mark",
-   "cat": "Formula 1",
-   "title": "Could Max win in the slowest car?",
-   "yt": "qKc7kfcDVm8",
-   "short": true,
-   "time": "0:33",
-   "cover": ""
-  },
-  {
-   "id": "short-01-overtake-without-passing",
-   "cat": "Strategy",
-   "title": "The pass you never saw",
-   "yt": "HxWA6wTTlTA",
-   "short": true,
-   "time": "0:24",
-   "cover": ""
-  },
-  {
-   "id": "overcut",
-   "cat": "Strategy",
-   "title": "How older tyres can win a position",
-   "yt": "RQ_tefJs6gY",
-   "short": true,
-   "time": "0:30",
-   "cover": ""
-  },
-  {
-   "id": "antonelli-cinematic",
-   "cat": "Formula 1",
-   "title": "Antonelli and the maths behind P9",
-   "yt": "736p_oq5Ztk",
-   "short": true,
-   "time": "0:50",
-   "cover": ""
-  },
-  {
-   "id": "03-half-electric",
-   "cat": "Engineering",
-   "title": "Is F1 really half electric?",
-   "yt": "RBppX0lsbOE",
-   "short": true,
-   "time": "0:26",
-   "cover": ""
-  },
-  {
-   "id": "anderstorp-1978",
-   "cat": "Formula 1",
-   "title": "The F1 car that won every race it entered",
-   "yt": "",
-   "short": false,
-   "time": "0:53",
-   "cover": ""
-  },
-  {
-   "id": "gt3-deal",
-   "cat": "GT3",
-   "title": "Why Porsche tilted its flat-six",
-   "yt": "",
-   "short": false,
-   "time": "0:28",
-   "cover": ""
-  },
-  {
-   "id": "cota-austin",
-   "cat": "IndyCar",
-   "title": "F1 vs IndyCar at COTA",
-   "yt": "",
-   "short": false,
-   "time": "0:27",
-   "cover": ""
-  },
-  {
-   "id": "stroll",
-   "cat": "Formula 1",
-   "title": "Has Lance Stroll earned another season?",
-   "yt": "",
-   "short": false,
-   "time": "0:28",
-   "cover": ""
-  },
-  {
-   "id": "blind-seat",
-   "cat": "Formula 1",
-   "title": "Three clues. One driver.",
-   "yt": "",
-   "short": false,
-   "time": "0:21",
-   "cover": ""
-  },
-  {
-   "id": "inside-f1-fuel",
-   "cat": "Engineering",
-   "title": "How did fuel escape in Bahrain?",
-   "yt": "",
-   "short": false,
-   "time": "0:36",
-   "cover": ""
-  },
-  {
-   "id": "inside-f1-v3",
-   "cat": "Engineering",
-   "title": "Where does an F1 car carry its fuel?",
-   "yt": "",
-   "short": false,
-   "time": "0:16",
-   "cover": ""
-  },
-  {
-   "id": "zandvoort-2026",
-   "cat": "Formula 1",
-   "title": "Zandvoort, Turn 14. An illustration",
-   "yt": "",
-   "short": false,
-   "time": "0:15",
-   "cover": ""
-  },
-  {
-   "id": "racing-lines",
-   "cat": "Engineering",
-   "title": "Two lines through one corner",
-   "yt": "",
-   "short": false,
-   "time": "0:08",
-   "cover": ""
-  },
-  {
-   "id": "how-an-undercut-wins-a-race",
-   "cat": "Strategy",
-   "title": "How an undercut wins a race",
-   "yt": "",
-   "short": false,
-   "time": "4:13",
-   "cover": ""
-  },
-  {
-   "id": "short-02-when-the-undercut-fails",
-   "cat": "Strategy",
-   "title": "When the undercut fails",
-   "yt": "",
-   "short": false,
-   "time": "0:27",
-   "cover": ""
-  },
-  {
-   "id": "undercut",
-   "cat": "Strategy",
-   "title": "One lap earlier. One place ahead?",
-   "yt": "",
-   "short": false,
-   "time": "0:30",
-   "cover": ""
-  },
-  {
-   "id": "shorter-races-150bpm",
-   "cat": "Formula 1",
-   "title": "Shorter Grands Prix in 2027?",
-   "yt": "",
-   "short": false,
-   "time": "0:24",
-   "cover": ""
-  },
-  {
-   "id": "01-full-throttle",
-   "cat": "Engineering",
-   "title": "Flat out and losing speed",
-   "yt": "",
-   "short": false,
-   "time": "0:32",
-   "cover": ""
-  },
-  {
-   "id": "02-spa-2000",
-   "cat": "Formula 1",
-   "title": "Spa 2000 through Zonta’s eyes",
-   "yt": "",
-   "short": false,
-   "time": "0:39",
-   "cover": ""
-  },
-  {
-   "id": "04-faster-lap",
-   "cat": "Strategy",
-   "title": "Slow down for a faster lap?",
-   "yt": "",
-   "short": false,
-   "time": "0:29",
-   "cover": ""
-  },
-  {
-   "id": "05-family-tickets",
-   "cat": "Formula 1",
-   "title": "The cost of a family race weekend",
-   "yt": "",
-   "short": false,
-   "time": "0:22",
-   "cover": ""
-  },
-  {
-   "id": "06-spa-calendar",
-   "cat": "Formula 1",
-   "title": "What happens when Spa skips a year?",
-   "yt": "",
-   "short": false,
-   "time": "0:30",
-   "cover": ""
-  },
-  {
-   "id": "welcome-mark",
-   "cat": "Studio",
-   "title": "Meet The Motorsport Lab",
-   "yt": "",
-   "short": false,
-   "time": "0:41",
-   "cover": ""
-  }
- ],
- "campaign": {
-  "active": false,
-  "name": "",
-  "percent": 10,
-  "from": "",
-  "until": ""
- },
- "codes": []
 }

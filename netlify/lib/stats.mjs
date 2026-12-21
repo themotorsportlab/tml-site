@@ -5,7 +5,7 @@ import {today} from '../../public/assets/pricing.mjs';
 
 const json = (status, data) => new Response(JSON.stringify(data), {status, headers: {'Content-Type': 'application/json', 'Cache-Control': 'no-store'}});
 const BOT = /bot|crawl|spider|slurp|preview|facebookexternalhit|embedly|headless|lighthouse|monitor|curl|wget|python|axios|node-fetch/i;
-const EVENTS = ['add_to_cart', 'checkout', 'purchase', 'film', 'quote', 'contact', 'code'];
+const EVENTS = ['add_to_cart', 'checkout', 'purchase', 'film', 'quote', 'contact', 'code', 'partner', 'subscribe'];
 const MAX_KEYS = 300;
 
 const bump = (obj, key, n = 1) => {
@@ -69,6 +69,7 @@ export async function hit(req, {stores, ip, country, now = Date.now()}) {
       d.ev[b.e].n++; d.ev[b.e].v[visitor] = 1;
       if (b.e === 'film' && b.d) bump(d.films, b.d);
       if (b.e === 'add_to_cart' && b.d) bump(d.items, b.d);
+      if (b.e === 'partner' && b.d) bump(d.partners ||= {}, b.d);
     }
   }, emptyDay);
   return json(202, {});
@@ -111,9 +112,9 @@ export async function summary({stores, days = 30, now = Date.now(), rates = {}})
     totals: {visitors, pageviews: list.reduce((a, {d}) => a + d.pv, 0), live, orders: orders.length, revenueSEK, byCurrency,
       conversion: visitors ? orders.length / visitors : 0},
     pages: sum(d => d.pages), refs: sum(d => d.refs), countries: sum(d => d.countries), devices: sum(d => d.dev), utm: sum(d => d.utm),
-    films: sum(d => d.films), items: sum(d => d.items),
+    films: sum(d => d.films), items: sum(d => d.items), partners: sum(d => d.partners || {}),
     funnel: {shop: list.reduce((a, {d}) => a + Object.keys(d.sv || {}).length, 0), cart: evUnique('add_to_cart'), checkout: evUnique('checkout'), purchase: evUnique('purchase')},
-    events: {quote: evCount('quote'), contact: evCount('contact'), film: evCount('film'), code: evCount('code')},
+    events: {quote: evCount('quote'), contact: evCount('contact'), film: evCount('film'), code: evCount('code'), subscribe: evCount('subscribe')},
     orders: orders.slice(0, 20),
   };
 }
