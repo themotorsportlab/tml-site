@@ -32,6 +32,22 @@
     Cache-Control = "no-store"
     X-Frame-Options = "DENY"
 [[redirects]]
+  from = "/terms"
+  to = "/terms.html"
+  status = 301
+[[redirects]]
+  from = "/refunds"
+  to = "/refunds.html"
+  status = 301
+[[redirects]]
+  from = "/privacy"
+  to = "/privacy.html"
+  status = 301
+[[redirects]]
+  from = "/withdraw"
+  to = "/withdraw.html"
+  status = 301
+[[redirects]]
   from = "/admin"
   to = "/admin.html"
   status = 301

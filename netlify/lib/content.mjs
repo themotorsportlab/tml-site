@@ -54,6 +54,11 @@ export function validate(input) {
     heroText: str(s.heroText, 240, 'Text på startsidan'),
     studioText: str(s.studioText, 240, 'Text om studion'),
     payMethods: [...new Set(Array.isArray(s.payMethods) ? s.payMethods : [])].filter(m => PAY_METHODS.includes(m)),
+    legalName: str(s.legalName ?? '', 100, 'Företagsnamn', {required: false}),
+    orgNumber: str(s.orgNumber ?? '', 30, 'Organisationsnummer', {required: false}),
+    vatNumber: str(s.vatNumber ?? '', 30, 'Momsregistreringsnummer', {required: false}),
+    address: str(s.address ?? '', 200, 'Adress', {required: false}),
+    phone: str(s.phone ?? '', 30, 'Telefon', {required: false}),
   };
   if (!EMAIL.test(settings.email)) throw Error('E-postadressen ser fel ut');
 

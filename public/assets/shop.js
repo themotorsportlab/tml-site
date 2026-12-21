@@ -90,7 +90,7 @@ function renderCart(){
  $('.sum .label',foot).textContent=pay?'Total':'Fixed-price items';
  const extra=[t.monthly&&('+ from '+money(t.monthly)+' / month'),t.req&&('+ '+t.req+' item'+(t.req>1?'s':'')+' priced on request')].filter(Boolean).join(' · ');
  $('.note',foot).textContent=pay?'Secure card payment by Stripe. You’ll receive a receipt by email.':(extra?extra+'. We’ll confirm one quote by email.':'');
- $('.paybtn',foot).hidden=!pay||!payReady;
+ $('.paybtn',foot).hidden=!pay||!payReady;$('.consent',foot).hidden=!pay||!payReady;$('.paybtn',foot).disabled=!$('#consent').checked;
  $('.quotebtn',foot).classList.toggle('primary',!pay||!payReady);$('.quotebtn',foot).classList.toggle('ghost',pay&&payReady);
 }
 
@@ -143,7 +143,7 @@ async function startCheckout(btn){
   let a=attempt();
   for(let tries=0;tries<2;tries++){
    if(!a||a.data!==data||tries){a={nonce:crypto.randomUUID(),data};sessionStorage.setItem(ATT,JSON.stringify(a))}
-   var res=await api('/api/pay',{nonce:a.nonce,cart,currency,code:CODE?.code||''});
+   var res=await api('/api/pay',{nonce:a.nonce,cart,currency,code:CODE?.code||'',consent:$('#consent').checked});
    if(!res.retry)break;
   }
   if(res.error==='code'){CODE=null;sessionStorage.removeItem('tml-code');renderCart();$('.codemsg').textContent='That code is no longer valid.';btn.disabled=false;btn.innerHTML=label;return}
@@ -157,6 +157,7 @@ async function startCheckout(btn){
  btn.disabled=false;btn.innerHTML=label;
 }
 function closeCheckout(){embedded?.destroy();embedded=null;$('#stripeMount').innerHTML='';$('.checkout').classList.remove('on');document.body.classList.remove('lock')}
+if($('#consent'))$('#consent').onchange=e=>{$('.paybtn').disabled=!e.target.checked};
 if($('.paybtn')){
  $('.paybtn').onclick=e=>startCheckout(e.currentTarget);
  $('.checkout .back').onclick=closeCheckout;

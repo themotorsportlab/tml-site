@@ -3,6 +3,7 @@
 import {CURRENCIES, DEFAULT, load} from './content.mjs';
 import {priceFor, codeValid, normCode, today} from '../../public/assets/pricing.mjs';
 import {locked, failed} from './auth.mjs';
+import {withdrawMails} from './mailer.mjs';
 import {sendOrderMails} from './mailer.mjs';
 
 const NO_DECIMALS = new Set(); // all supported currencies use 2 decimals
@@ -74,8 +75,10 @@ export async function pay(req, {stripe, env, content, store}) {
   if (raw.length > 8192) return json(413, {});
   let body;
   try { body = JSON.parse(raw); } catch { return json(400, {}); }
-  const {cart, nonce, currency, code} = body || {};
+  const {cart, nonce, currency, code, consent} = body || {};
   if (!NONCE.test(nonce || '')) return json(400, {});
+  // The customer must accept the terms and ask us to start the service during the withdrawal period.
+  if (consent !== true) return json(400, {error: 'consent'});
   const data = await content();
   let line_items;
   try { line_items = lineItems(cart, currency, data); } catch { return json(400, {error: 'quote'}); }
@@ -99,7 +102,8 @@ export async function pay(req, {stripe, env, content, store}) {
       ...(tax(env).enabled ? {automatic_tax: {enabled: true}} : {}),
       billing_address_collection: 'auto',
       ...(discount ? {discounts: [{coupon: await couponFor(stripe, discount)}]} : {}),
-      metadata: {tml: nonce, ...(discount ? {code: discount.code} : {})},
+      custom_text: {submit: {message: 'By paying you accept our Terms and Refund policy (themotorsportlab.com/terms) and ask us to start right away. Your 14-day right of withdrawal ends once the service is fully delivered.'}},
+      metadata: {tml: nonce, consent: 'terms+start-now ' + new Date().toISOString().slice(0, 16), ...(discount ? {code: discount.code} : {})},
       return_url: origin + '/shop.html?return=1&session_id={CHECKOUT_SESSION_ID}',
     }, {idempotencyKey: 'tml-' + nonce});
   } catch (err) {
@@ -171,4 +175,27 @@ export async function checkCode(req, {content, store, stores, ip}) {
   const c = codeValid(data, body.code, await codeUses(store, normCode(body.code)));
   if (!c) { await failed(stores.admin, ip, Date.now(), 'code'); return json(404, {error: 'This code is not valid.'}); }
   return json(200, {code: c.code, percent: c.percent});
+}
+
+// ---- Withdrawal function (ångerfunktion, lag 2005:59 2 kap. 10 a §) ----
+const EMAIL = /^[^\s@<>]{1,64}@[^\s@<>]{1,190}\.[a-z]{2,}$/i;
+const clean = (v, n) => String(v ?? '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, n);
+export async function withdraw(req, {env, stores, ip, transport, now = Date.now()}) {
+  if (req.method !== 'POST') return json(405, {});
+  const origin = new URL(req.url).origin;
+  if (req.headers.get('origin') !== origin) return json(403, {});
+  if (await locked(stores.admin, ip, now, 'wd', 6)) return json(429, {error: 'Too many requests. Please email us instead.'});
+  let b = {};
+  try { b = JSON.parse((await req.text()).slice(0, 4000)); } catch { return json(400, {error: 'Invalid form.'}); }
+  const f = {name: clean(b.name, 100), email: clean(b.email, 200), order: clean(b.order, 30).toUpperCase(), date: clean(b.date, 10),
+    what: clean(b.what, 200), msg: String(b.msg ?? '').replace(/[\u0000-\u0008\u000b-\u001f]/g, '').trim().slice(0, 1000)};
+  if (!f.name) return json(400, {error: 'Please enter your name.'});
+  if (!EMAIL.test(f.email)) return json(400, {error: 'Please enter a valid email address.'});
+  if (f.date && !/^\d{4}-\d{2}-\d{2}$/.test(f.date)) f.date = '';
+  await failed(stores.admin, ip, now, 'wd');
+  const at = new Date(now).toISOString();
+  const ref = 'W-' + at.slice(0, 10).replace(/-/g, '') + '-' + Math.random().toString(36).slice(2, 7).toUpperCase();
+  await stores.payments.setJSON('withdraw-' + at + '-' + ref, {...f, ref, at});
+  const mailed = await withdrawMails(f, ref, at, env, transport);
+  return json(200, {ok: true, ref, at, mailed});
 }

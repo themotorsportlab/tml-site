@@ -214,3 +214,31 @@ nav.links a[href="/shop.html"]::before{content:"";display:inline-block;width:6px
 .foot .codeform .btn{width:auto;flex:none}
 .codeform input{min-width:120px}
 .notice{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;height:29px;line-height:11px}
+
+/* legal pages, consent, withdrawal */
+.fbase .legal{display:flex;flex-wrap:wrap;gap:6px 18px}
+.fbase .legal a{color:inherit;opacity:.8}
+.legaltext .wrap{max-width:760px}
+.legaltext h2{font:700 20px/1.3 var(--sans,inherit);margin:38px 0 10px;color:var(--ivory,#f3ede3)}
+.legaltext p,.legaltext li{color:var(--mute,#9d978d);font-size:16px;line-height:1.7}
+.legaltext ul{padding-left:20px;margin:8px 0}
+.legaltext li{margin:6px 0}
+.legaltext b{color:var(--ivory,#f3ede3)}
+.legaltext a{color:var(--accent,#ff6a2b)}
+.legaltext .co{border-left:2px solid var(--accent,#ff6a2b);padding-left:16px}
+.legaltext .model{border:1px solid rgba(243,237,227,.15);border-radius:8px;padding:18px;line-height:2}
+.consent{display:flex;gap:10px;align-items:flex-start;font-size:12.5px;line-height:1.5;color:var(--mute,#9d978d);margin:4px 0 12px;cursor:pointer}
+.consent input{flex:none;width:20px;height:20px;margin-top:1px;accent-color:#ff6a2b}
+.consent a{color:var(--ivory,#f3ede3);text-decoration:underline}
+.paybtn:disabled{opacity:.4;cursor:not-allowed}
+.wform{display:grid;gap:16px;max-width:560px;margin-top:28px}
+.wform .field{display:grid;gap:6px}
+.wform .field span{font-size:13px;color:var(--mute,#9d978d)}
+.wform input,.wform textarea{background:transparent;border:1px solid rgba(243,237,227,.22);border-radius:6px;padding:13px 14px;color:inherit;font:16px/1.4 inherit;width:100%}
+.wform input:focus,.wform textarea:focus{outline:0;border-color:#ff6a2b}
+.wform .btn{justify-self:start}
+.wres{min-height:1.4em;color:var(--mute,#9d978d)}
+.wres.err{color:#ff5a4f}
+.wdone{border:1px solid #ff6a2b;border-radius:8px;padding:24px}
+.wdone h2{margin-top:0}
+.fbase{flex-wrap:wrap}

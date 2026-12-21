@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {lineItems, tax, mode, pay, webhook, status} from './netlify/lib/core.mjs';
+import {lineItems, tax, mode, pay, webhook, status, withdraw} from './netlify/lib/core.mjs';
 import {validate, save, load, DEFAULT} from './netlify/lib/content.mjs';
 import {admin, media} from './netlify/lib/admin.mjs';
 import {issue, verify} from './netlify/lib/auth.mjs';
@@ -71,7 +71,7 @@ const content = async () => DEFAULT;
 
 test('pay creates an embedded session with an idempotency key and site return url', async () => {
   const stripe = fakeStripe();
-  const res = await pay(post('/api/pay', {cart: {'race-edits': 1}, nonce, currency: 'USD'}), {stripe, env, content});
+  const res = await pay(post('/api/pay', {cart: {'race-edits': 1}, nonce, currency: 'USD', consent: true}), {stripe, env, content});
   assert.equal(res.status, 200);
   const [params, opts] = stripe.calls[0];
   assert.equal(opts.idempotencyKey, 'tml-' + nonce);
@@ -83,9 +83,9 @@ test('pay creates an embedded session with an idempotency key and site return ur
 
 test('pay refuses cross-site requests, quote carts and stale sessions', async () => {
   const stripe = fakeStripe();
-  assert.equal((await pay(post('/api/pay', {cart: {'race-edits': 1}, nonce, currency: 'EUR'}, {origin: 'https://evil.example'}), {stripe, env, content})).status, 403);
-  assert.equal((await pay(post('/api/pay', {cart: {cutdowns: 1}, nonce, currency: 'EUR'}), {stripe, env, content})).status, 400);
-  assert.equal((await pay(post('/api/pay', {cart: {'race-edits': 1}, nonce, currency: 'EUR'}), {stripe: fakeStripe({status: 'expired'}), env, content})).status, 409);
+  assert.equal((await pay(post('/api/pay', {cart: {'race-edits': 1}, nonce, currency: 'EUR', consent: true}, {origin: 'https://evil.example'}), {stripe, env, content})).status, 403);
+  assert.equal((await pay(post('/api/pay', {cart: {cutdowns: 1}, nonce, currency: 'EUR', consent: true}), {stripe, env, content})).status, 400);
+  assert.equal((await pay(post('/api/pay', {cart: {'race-edits': 1}, nonce, currency: 'EUR', consent: true}), {stripe: fakeStripe({status: 'expired'}), env, content})).status, 409);
   assert.equal(stripe.calls.length, 0);
 });
 
@@ -218,15 +218,15 @@ test('codes: validation, expiry, max uses, checkout coupon, use counting', async
     webhooks: {constructEvent: (raw) => JSON.parse(raw)}};
   const d = {stripe, env, content: async () => v, store};
   const n2 = '1f8fad5b-d9cb-469f-a165-70867728950e', n3 = '2f8fad5b-d9cb-469f-a165-70867728950e';
-  assert.equal((await pay(post('/api/pay', {cart: {'race-edits': 1}, nonce, currency: 'EUR', code: 'tml10'}), d)).status, 200);
+  assert.equal((await pay(post('/api/pay', {cart: {'race-edits': 1}, nonce, currency: 'EUR', consent: true, code: 'tml10'}), d)).status, 200);
   assert.deepEqual(stripe.last.discounts, [{coupon: 'tml_TML10_10'}]); assert.equal(stripe.last.metadata.code, 'TML10');
-  assert.equal((await pay(post('/api/pay', {cart: {'race-edits': 1}, nonce: n2, currency: 'EUR', code: 'TML10'}), d)).status, 200);
+  assert.equal((await pay(post('/api/pay', {cart: {'race-edits': 1}, nonce: n2, currency: 'EUR', consent: true, code: 'TML10'}), d)).status, 200);
   assert.equal(coupons.length, 1); // coupon reused
-  assert.equal((await pay(post('/api/pay', {cart: {'race-edits': 1}, nonce: n3, currency: 'EUR', code: 'OLD'}), d)).status, 400);
+  assert.equal((await pay(post('/api/pay', {cart: {'race-edits': 1}, nonce: n3, currency: 'EUR', consent: true, code: 'OLD'}), d)).status, 400);
   // two paid orders use up the code; a repeated webhook does not count twice
   const paid = id => webhook(new Request(site, {method: 'POST', body: JSON.stringify({type: 'checkout.session.completed', livemode: false, data: {object: {id, payment_status: 'paid', metadata: {tml: nonce, code: 'TML10'}}}}), headers: {'stripe-signature': 'x'}}), d);
   await paid('cs_test_1'); await paid('cs_test_1'); await paid('cs_test_2');
-  assert.equal((await pay(post('/api/pay', {cart: {'race-edits': 1}, nonce: n3, currency: 'EUR', code: 'TML10'}), d)).status, 400);
+  assert.equal((await pay(post('/api/pay', {cart: {'race-edits': 1}, nonce: n3, currency: 'EUR', consent: true, code: 'TML10'}), d)).status, 400);
   // the public code check, with throttling
   const s = stores(); s.payments = store;
   const cd = {content: async () => v, store, stores: s, ip: '9.9.9.9'};
@@ -331,4 +331,44 @@ test('stats: parallel hits are not lost (etag retry)', async () => {
   await Promise.all(Array.from({length: 20}, (_, i) => hit(hitReq({t: 'pv', p: '/'}), {stores, ip: 'ip' + i, now})));
   const s = await summary({stores, days: 1, now, rates: DEFAULT.rates});
   assert.equal(s.totals.pageviews, 20); assert.equal(s.totals.visitors, 20);
+});
+
+test('pay requires consent to the terms and an immediate start', async () => {
+  const nonce = crypto.randomUUID();
+  const stripe = fakeStripe();
+  const r = await pay(post('/api/pay', {cart: {'race-edits': 1}, nonce, currency: 'EUR'}), {stripe, env, content});
+  assert.equal(r.status, 400); assert.equal((await r.json()).error, 'consent'); assert.equal(stripe.calls.length, 0);
+  const ok = await pay(post('/api/pay', {cart: {'race-edits': 1}, nonce, currency: 'EUR', consent: true}), {stripe, env, content});
+  assert.equal(ok.status, 200);
+  const made = stripe.calls[0][0];
+  assert.match(made.metadata.consent, /^terms\+start-now /);
+  assert.match(made.custom_text.submit.message, /14-day right of withdrawal/);
+  assert.ok(made.custom_text.submit.message.length <= 1200);
+});
+
+test('withdrawal function: validates, stores, confirms to the customer and notifies the studio, throttles', async () => {
+  const s = {...stores(), payments: memStore()};
+  const sent = [];
+  const transport = {sendMail: async m => { sent.push(m); }};
+  const env = {SMTP_USER: 'daniel@themotorsportlab.com', SMTP_PASS: 'x'};
+  const d = {env, stores: s, ip: '1.2.3.4', transport};
+  assert.equal((await withdraw(post('/api/withdraw', {name: 'A', email: 'a@b.se'}, {origin: 'https://evil.example'}), d)).status, 403);
+  assert.equal((await withdraw(post('/api/withdraw', {name: '', email: 'a@b.se'}), d)).status, 400);
+  assert.equal((await withdraw(post('/api/withdraw', {name: 'Anna', email: 'nope'}), d)).status, 400);
+  const r = await withdraw(post('/api/withdraw', {name: 'Anna Berg', email: 'anna@example.com', order: 'tml-1a2b3c4d', what: 'Race edits', msg: 'Changed my mind'}), d);
+  assert.equal(r.status, 200);
+  const j = await r.json();
+  assert.match(j.ref, /^W-\d{8}-[A-Z0-9]+$/); assert.equal(j.mailed, true);
+  const saved = [...s.payments.m.entries()].find(([k]) => k.startsWith('withdraw-'));
+  assert.ok(saved); assert.equal(JSON.parse(saved[1]).order ?? saved[1].order, 'TML-1A2B3C4D');
+  assert.equal(sent[0].to, 'anna@example.com'); assert.match(sent[0].subject, /withdrawal/);
+  assert.match(sent[0].text, /TML-1A2B3C4D/);
+  assert.equal(sent[1].to, 'info@themotorsportlab.com'); assert.match(sent[1].subject, /^Ånger mottagen/);
+  for (let i = 0; i < 6; i++) await withdraw(post('/api/withdraw', {name: 'X', email: 'x@example.com'}), d);
+  assert.equal((await withdraw(post('/api/withdraw', {name: 'X', email: 'x@example.com'}), d)).status, 429);
+});
+
+test('order confirmation links the terms and the withdrawal form', () => {
+  const m = confirmation({id: 'cs_test_abcdefgh12345678', currency: 'eur', amount_total: 9990, customer_details: {name: 'Anna Berg'}}, [{description: 'Race edits', quantity: 1, amount_total: 9990}], {replyTo: 'info@themotorsportlab.com'});
+  assert.match(m.text, /withdraw\.html/); assert.match(m.html, /refunds\.html/); assert.match(m.html, /terms\.html/);
 });

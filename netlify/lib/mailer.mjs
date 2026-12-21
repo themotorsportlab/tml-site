@@ -34,6 +34,7 @@ export function confirmation(session, items, cfg) {
     `Order ${ref}`, ...rows.map(r => `  ${r.qty} × ${r.name} — ${r.total}`), `  Total paid: ${total}`, '',
     'What happens now', ...steps.map((s, i) => `${i + 1}. ${s[0]}. ${s[1]}`), '',
     `Questions? Just reply to this email or write to ${cfg.replyTo}.`, '',
+    'Terms: https://themotorsportlab.com/terms.html', 'Refund & withdrawal policy: https://themotorsportlab.com/refunds.html', 'Withdraw from this purchase: https://themotorsportlab.com/withdraw.html', 'You asked us to start right away: your 14-day right of withdrawal ends once the service is fully delivered, and if you withdraw before that you pay for the work done so far.', '',
     'Daniel', 'The Motorsport Lab', 'https://themotorsportlab.com',
   ].join('\n');
   const html = `<!doctype html><html><body style="margin:0;background:#f3ede3;font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif;color:#151517">
@@ -54,6 +55,7 @@ ${steps.map((s, i) => `<table role="presentation" width="100%" cellpadding="0" c
 <p style="margin:20px 0 0;font-size:15px;line-height:1.6;color:#444">Questions? Just reply to this email or write to <a href="mailto:${esc(cfg.replyTo)}" style="color:#ff6a2b">${esc(cfg.replyTo)}</a>.</p>
 <p style="margin:20px 0 0;font-size:15px;line-height:1.5">Daniel<br><span style="color:#888">The Motorsport Lab</span></p>
 </td></tr>
+<tr><td style="padding:0 28px 24px;font-size:12px;line-height:1.6;color:#888">You asked us to start right away. Your 14-day right of withdrawal ends once the service is fully delivered; if you withdraw before that, you pay for the work done so far. <a href="https://themotorsportlab.com/terms.html" style="color:#888">Terms</a> · <a href="https://themotorsportlab.com/refunds.html" style="color:#888">Refund &amp; withdrawal policy</a> · <a href="https://themotorsportlab.com/withdraw.html" style="color:#888">Withdraw from this purchase</a></td></tr>
 <tr><td style="background:#09090a;padding:16px 28px;font-size:12px;color:#9d978d"><a href="https://themotorsportlab.com" style="color:#9d978d">themotorsportlab.com</a></td></tr>
 </table></td></tr></table></body></html>`;
   return {subject, text, html, ref};
@@ -89,4 +91,23 @@ export async function testMail(env, transport) {
     const auth = /auth|535|credential|password|login/i.test(String(err?.message) + String(err?.code));
     return {ok: false, error: auth ? 'Fel lösenord eller användarnamn för ' + cfg.user + '. Kontrollera SMTP_PASS i Netlify.' : 'Kunde inte skicka: ' + String(err?.message || err).slice(0, 160)};
   }
+}
+
+// Acknowledges a withdrawal to the customer (required on a durable medium) and notifies the studio. Never throws.
+export async function withdrawMails(f, ref, at, env, transport) {
+  const cfg = mailConfig(env);
+  if (!cfg) { console.warn('withdraw mail skipped: SMTP not configured'); return false; }
+  const when = new Date(at).toLocaleString('en-GB', {timeZone: 'Europe/Stockholm', dateStyle: 'long', timeStyle: 'short'}) + ' (Stockholm time)';
+  const lines = [`Reference: ${ref}`, `Received: ${when}`, `Name: ${f.name}`, `Email: ${f.email}`, f.order && `Order: ${f.order}`, f.date && `Order date: ${f.date}`, f.what && `Withdrawing from: ${f.what}`, f.msg && `Message: ${f.msg}`].filter(Boolean);
+  try {
+    const t = transport || nodemailer.createTransport({host: cfg.host, port: cfg.port, secure: cfg.port === 465, auth: {user: cfg.user, pass: cfg.pass}});
+    await t.sendMail({from: {name: 'The Motorsport Lab', address: cfg.user}, to: f.email, replyTo: cfg.replyTo, subject: `We received your withdrawal – ${ref}`,
+      text: [`Hi ${f.name.split(/\s+/)[0]},`, '', 'We have received your notice of withdrawal. This email is your confirmation.', '', ...lines, '',
+        'We will refund you within 14 days, to the payment method you used. If we had already started the work, we deduct a proportionate amount for the work done, as described in our refund policy: https://themotorsportlab.com/refunds.html', '',
+        'Questions? Just reply to this email.', '', 'Daniel', 'The Motorsport Lab'].join('\n')});
+    await t.sendMail({from: {name: 'TML shop', address: cfg.user}, to: cfg.notify, replyTo: f.email, subject: `Ånger mottagen ${ref}${f.order ? ' – ' + f.order : ''}`,
+      text: ['En kund har använt ångerfunktionen på hemsidan. Kunden har fått en bekräftelse.', '', ...lines, '',
+        'Att göra: återbetala inom 14 dagar i Stripe (Payments → välj betalningen → Refund). Om arbetet redan hade påbörjats får du dra av en skälig del för utfört arbete.'].join('\n')});
+    return true;
+  } catch (err) { console.error('withdraw mail failed:', err?.message); return false; }
 }

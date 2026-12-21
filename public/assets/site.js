@@ -12,6 +12,13 @@ const READY=Promise.all([fetch('/api/content').then(r=>{if(!r.ok)throw 0;return 
  $$('[data-set=youtube]').forEach(a=>{a.href=c.settings.youtube;a.hidden=!c.settings.youtube});
  $$('[data-set=tiktok]').forEach(a=>{a.href=c.settings.tiktok;a.hidden=!c.settings.tiktok});
  $$('[data-set=heroText]').forEach(el=>el.textContent=c.settings.heroText);
+ const st=c.settings,name=st.legalName||'The Motorsport Lab';
+ $$('[data-set=legalName]').forEach(el=>el.textContent=name);
+ $$('[data-set=orgLine]').forEach(el=>el.textContent=st.orgNumber?' · Org. no '+st.orgNumber:'');
+ $$('[data-set=orgText]').forEach(el=>el.innerHTML=(st.orgNumber?'Org. no: '+esc(st.orgNumber):'')+(st.vatNumber?' · VAT no: '+esc(st.vatNumber):'')+(st.orgNumber||st.vatNumber?'<br>':''));
+ $$('[data-set=addressText]').forEach(el=>el.innerHTML=st.address?esc(st.address).replace(/\n/g,', ')+'<br>':'');
+ $$('[data-set=addressInline]').forEach(el=>el.textContent=st.address?st.address.replace(/\n/g,', ')+', ':'');
+ $$('[data-set=phoneText]').forEach(el=>el.innerHTML=st.phone?'<br>Phone: '+esc(st.phone):'');
  $$('[data-set=studioText]').forEach(el=>el.textContent=c.settings.studioText);
  return c;
 });
