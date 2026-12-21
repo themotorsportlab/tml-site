@@ -3,6 +3,7 @@
 import {CURRENCIES, DEFAULT, load} from './content.mjs';
 import {priceFor, codeValid, normCode, today} from '../../public/assets/pricing.mjs';
 import {locked, failed} from './auth.mjs';
+import {sendOrderMails} from './mailer.mjs';
 
 const NO_DECIMALS = new Set(); // all supported currencies use 2 decimals
 
@@ -113,7 +114,7 @@ export async function pay(req, {stripe, env, content, store}) {
 }
 
 // A payment only counts as paid once Stripe's signed webhook has been stored.
-export async function webhook(req, {stripe, store, env}) {
+export async function webhook(req, {stripe, store, env, transport}) {
   if (req.method !== 'POST') return json(405, {});
   const raw = await req.text();
   let evt;
@@ -124,21 +125,23 @@ export async function webhook(req, {stripe, store, env}) {
   if (evt.livemode === live
       && ['checkout.session.completed', 'checkout.session.async_payment_succeeded'].includes(evt.type)
       && s.payment_status === 'paid' && s.metadata?.tml) {
-    await recordPaid(store, s);
+    await recordPaid(store, s, {stripe, env, transport});
   }
   return json(200, {received: true});
 }
 
 // Records a paid session once (and counts its discount code). Shared by the webhook and the status check.
-async function recordPaid(store, s) {
+async function recordPaid(store, s, deps = {}) {
   if (await store.get(s.id, {type: 'json'})) return;
   await store.setJSON(s.id, {paid: true, currency: s.currency, total: s.amount_total});
   if (s.metadata?.code) await store.setJSON(usesKey(s.metadata.code), {n: (await codeUses(store, s.metadata.code)) + 1});
+  // first time this order is seen as paid: confirmation to the customer + note to the studio
+  if (deps.stripe && deps.env) await sendOrderMails(s, deps);
 }
 
 // Is this checkout paid? Answered from our own record, or else by asking Stripe directly
 // with the secret key (so no webhook is needed; a webhook still works if configured).
-export async function status(req, {store, stripe, env}) {
+export async function status(req, {store, stripe, env, transport}) {
   const id = new URL(req.url).searchParams.get('session_id') || '';
   if (!SESSION.test(id)) return json(400, {});
   if ((await store.get(id, {type: 'json'}))?.paid === true) return json(200, {paid: true});
@@ -146,7 +149,7 @@ export async function status(req, {store, stripe, env}) {
   let s;
   try { s = await stripe.checkout.sessions.retrieve(id); } catch { return json(200, {paid: false}); }
   const live = mode(env) === 'live';
-  if (s.livemode === live && s.payment_status === 'paid' && s.metadata?.tml) { await recordPaid(store, s); return json(200, {paid: true}); }
+  if (s.livemode === live && s.payment_status === 'paid' && s.metadata?.tml) { await recordPaid(store, s, {stripe, env, transport}); return json(200, {paid: true}); }
   return json(200, {paid: false});
 }
 

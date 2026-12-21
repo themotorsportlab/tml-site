@@ -2,10 +2,15 @@
   "name": "the-motorsport-lab",
   "private": true,
   "type": "module",
-  "engines": {"node": ">=22"},
-  "scripts": {"test": "node --test test.mjs"},
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --test test.mjs"
+  },
   "dependencies": {
     "@netlify/blobs": "^10.0.0",
+    "nodemailer": "^7.0.13",
     "stripe": "^23.4.0"
   }
 }

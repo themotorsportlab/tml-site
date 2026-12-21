@@ -250,3 +250,28 @@ test('status asks Stripe directly when no webhook has arrived, and counts codes 
   sess.id = 'cs_test_live'; sess.payment_status = 'paid'; sess.livemode = true;
   assert.equal((await (await ask('cs_test_live')).json()).paid, false); // test mode never trusts a live session
 });
+
+/* ---------- order confirmation mail ---------- */
+import {confirmation, sendOrderMails, mailConfig} from './netlify/lib/mailer.mjs';
+
+test('order confirmation: content, sent once, never with missing SMTP', async () => {
+  const s = {id: 'cs_live_abcdefgh12345678', livemode: true, payment_status: 'paid', currency: 'sek', amount_total: 108000,
+    customer_details: {email: 'driver@example.com', name: 'Alex <b>Racer</b>'}, metadata: {tml: nonce}};
+  const items = [{description: 'Race edits (−20%)', quantity: 1, amount_total: 108000}];
+  const m = confirmation(s, items, mailConfig({SMTP_USER: 'daniel@themotorsportlab.com', SMTP_PASS: 'x'}));
+  assert.match(m.subject, /TML-12345678/);
+  assert.match(m.text, /within 24 hours/); assert.match(m.text, /Race edits — SEK\s1,080(?!\.)/);
+  assert.ok(!m.html.includes('<b>Racer'), 'customer name is escaped');
+  const sent = [], transport = {sendMail: async x => sent.push(x)};
+  const stripe = {checkout: {sessions: {retrieve: async () => s, listLineItems: async () => ({data: items})}}};
+  const liveEnv = {STRIPE_MODE: 'live', STRIPE_SECRET_KEY: 'sk_live_x', STRIPE_PUBLISHABLE_KEY: 'pk_live_x', SMTP_USER: 'daniel@themotorsportlab.com', SMTP_PASS: 'pw'};
+  const store = memStore();
+  const ask = () => status(new Request(site + '/api/status?session_id=' + s.id), {store, stripe, env: liveEnv, transport});
+  await ask(); await ask(); await ask();
+  assert.equal(sent.length, 2); // customer + studio note, only once
+  assert.equal(sent[0].to, 'driver@example.com'); assert.equal(sent[0].replyTo, 'info@themotorsportlab.com');
+  assert.equal(sent[1].to, 'info@themotorsportlab.com');
+  assert.equal(await sendOrderMails(s, {stripe, env: {}, transport}), false); // no SMTP configured → skipped
+  const boom = {sendMail: async () => { throw Error('smtp down'); }};
+  assert.equal(await sendOrderMails(s, {stripe, env: liveEnv, transport: boom}), false); // never throws
+});
