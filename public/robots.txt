@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /admin.html
+Disallow: /api/
+Disallow: /assets/film-shell.html
+
+Sitemap: https://themotorsportlab.com/sitemap.xml

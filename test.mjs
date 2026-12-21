@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import {lineItems, tax, mode, pay, webhook, status, withdraw} from './netlify/lib/core.mjs';
 import {validate, save, load, DEFAULT} from './netlify/lib/content.mjs';
 import {subscribe, sendNews, subscribers} from './netlify/lib/news.mjs';
+import {filmPage, sitemap} from './netlify/lib/seo.mjs';
+import {readFileSync} from 'node:fs';
 import {admin, media} from './netlify/lib/admin.mjs';
 import {issue, verify} from './netlify/lib/auth.mjs';
 
@@ -433,4 +435,20 @@ test('newsletter: double opt-in, confirm, unsubscribe, batch send with unsubscri
   const u = await subscribe(new Request(unsub), d);
   assert.match(u.headers.get('location'), /news=bye/);
   assert.equal((await subscribers(s)).active.length, 0);
+});
+
+test('SEO: film pages render with video data, unknown films return null, sitemap lists films', () => {
+  const shell = readFileSync('public/assets/film-shell.html', 'utf8');
+  const c = clone(DEFAULT); c.films[0] = {...c.films[0], title: 'Pit <stop> & "strategy"', time: '5:01'};
+  const f = c.films.find(x => x.yt);
+  const html = filmPage(shell, c, f.id);
+  assert.ok(html.includes('<link rel="canonical" href="https://themotorsportlab.com/film/' + f.id + '">'));
+  assert.ok(!/\{\{[A-Z0-9]+\}\}/.test(html), 'all placeholders filled');
+  assert.ok(html.includes('"@type":"VideoObject"'));
+  if (f.title.includes('<')) assert.ok(html.includes('Pit &lt;stop&gt;') && !html.includes('<stop>'));
+  assert.equal(filmPage(shell, c, 'nope'), null);
+  assert.equal(filmPage(shell, c, c.films.find(x => !x.yt)?.id || 'none'), null);
+  const sm = sitemap(c);
+  assert.ok(sm.includes('<loc>https://themotorsportlab.com/film/' + f.id + '</loc>'));
+  assert.ok(!sm.includes('admin'));
 });

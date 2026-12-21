@@ -89,7 +89,7 @@ const cio=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){count
 const poster=f=>f.cover||'https://i.ytimg.com/vi/'+f.yt+'/'+(f.short?'oardefault':'hqdefault')+'.jpg';
 function coverFail(img){if(img.dataset.fb!=='1'&&img.src.includes('oardefault')){img.dataset.fb='1';img.src=img.src.replace('oardefault','hqdefault')}else img.remove()}
 function filmCard(f,i=0){
- return '<button class="card rv" style="--d:'+(i%3*.08)+'s" data-film="'+esc(f.id)+'"><span class="still'+(f.short?' short':'')+'"><span class="fb">TML/</span><img loading="lazy" src="'+esc(poster(f))+'" alt="" onerror="coverFail(this)"><span class="pl"></span>'+(f.time?'<em class="t">'+esc(f.time)+'</em>':'')+'</span><span class="sweep"></span><b>'+esc(f.cat)+'</b><strong>'+esc(f.title)+'</strong></button>';
+ return '<a class="card rv" style="--d:'+(i%3*.08)+'s" href="/film/'+esc(f.id)+'" data-film="'+esc(f.id)+'"><span class="still'+(f.short?' short':'')+'"><span class="fb">TML/</span><img loading="lazy" src="'+esc(poster(f))+'" alt="" onerror="coverFail(this)"><span class="pl"></span>'+(f.time?'<em class="t">'+esc(f.time)+'</em>':'')+'</span><span class="sweep"></span><b>'+esc(f.cat)+'</b><strong>'+esc(f.title)+'</strong></a>';
 }
 let lastFocus;
 function openFilm(id,push=true){
