@@ -235,6 +235,12 @@ $('#codes').addEventListener('click',e=>{
  if(confirm('Ta bort koden '+(data.codes[i].code||'')+'?')){data.codes.splice(i,1);openId=null;render();changed()}
 });
 
+$('#testmail').onclick=async e=>{
+ const b=e.currentTarget,r=$('#testmailres');b.disabled=true;b.textContent='Skickar…';r.textContent='';r.style.color='';
+ try{const j=await api('testmail');r.textContent='✓ Skickat till '+j.to+' från '+j.from+'. Kolla inkorgen (och skräpposten).';r.style.color='var(--ok)'}
+ catch(err){r.textContent='✗ '+err.message;r.style.color='var(--bad)'}
+ b.disabled=false;b.textContent='Skicka testmejl';
+};
 function render(){renderFilms();renderOffers();renderPromo();renderSettings();changed()}
 
 /* ---------- boot ---------- */

@@ -275,3 +275,15 @@ test('order confirmation: content, sent once, never with missing SMTP', async ()
   const boom = {sendMail: async () => { throw Error('smtp down'); }};
   assert.equal(await sendOrderMails(s, {stripe, env: liveEnv, transport: boom}), false); // never throws
 });
+
+test('admin test mail reports success and wrong password clearly', async () => {
+  const s = stores(), base = {...env, SMTP_USER: 'daniel@themotorsportlab.com', SMTP_PASS: 'pw'};
+  const ck = cookieOf(await admin(post('/api/admin/login', {password: env.ADMIN_PASSWORD}), {env: base, stores: s, ip: 'a'}));
+  const ok = await admin(post('/api/admin/testmail', {}, {cookie: ck}), {env: base, stores: s, ip: 'a', transport: {verify: async () => true, sendMail: async () => true}});
+  assert.equal(ok.status, 200);
+  const bad = await admin(post('/api/admin/testmail', {}, {cookie: ck}), {env: base, stores: s, ip: 'a', transport: {verify: async () => { const e = Error('Invalid login: 535 Authentication failed'); e.code = 'EAUTH'; throw e; }}});
+  assert.equal(bad.status, 400); assert.match((await bad.json()).error, /Fel lösenord/);
+  const none = await admin(post('/api/admin/testmail', {}, {cookie: ck}), {env: {...env}, stores: s, ip: 'a'});
+  assert.match((await none.json()).error, /saknas/);
+  assert.equal((await admin(post('/api/admin/testmail', {}), {env: base, stores: s, ip: 'a'})).status, 401);
+});

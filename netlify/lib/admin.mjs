@@ -2,12 +2,13 @@
 import {randomBytes} from 'node:crypto';
 import {issue, clear, verify, checkPassword, locked, failed, reset, password} from './auth.mjs';
 import {load, save} from './content.mjs';
+import {testMail} from './mailer.mjs';
 
 const json = (status, data, headers = {}) => new Response(JSON.stringify(data), {status, headers: {'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...headers}});
 const MAX_IMAGE = 3 * 1024 * 1024;
 const TYPES = [['image/jpeg', b => b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff], ['image/png', b => b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47], ['image/webp', b => b.slice(0, 4).toString() === 'RIFF' && b.slice(8, 12).toString() === 'WEBP']];
 
-export async function admin(req, {env, stores, ip}) {
+export async function admin(req, {env, stores, ip, transport: deps_transport}) {
   try { password(env); } catch { return json(503, {error: 'Adminpanelen är inte aktiverad: lägg in ADMIN_PASSWORD i Netlify.'}); }
   const action = new URL(req.url).pathname.replace(/^\/api\/admin\/?/, '');
   if (req.method !== 'POST') return json(405, {});
@@ -38,6 +39,10 @@ export async function admin(req, {env, stores, ip}) {
     try { body = JSON.parse(raw); } catch { return json(400, {error: 'Ogiltig data'}); }
     try { return json(200, {ok: true, content: await save(stores.content, body)}); }
     catch (err) { return json(err.status || 400, {error: err.message}); }
+  }
+  if (action === 'testmail') {
+    const r = await testMail(env, deps_transport);
+    return json(r.ok ? 200 : 400, r.ok ? r : {error: r.error});
   }
   if (action === 'upload') {
     const buf = Buffer.from(await req.arrayBuffer());

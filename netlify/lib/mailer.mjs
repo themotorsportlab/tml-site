@@ -74,3 +74,19 @@ export async function sendOrderMails(session, {stripe, env, transport}) {
     return true;
   } catch (err) { console.error('order mail failed:', err?.message); return false; }
 }
+
+// Admin "send test e-mail": checks the SMTP login and sends a short test to the studio address.
+export async function testMail(env, transport) {
+  const cfg = mailConfig(env);
+  if (!cfg) return {ok: false, error: 'SMTP_USER eller SMTP_PASS saknas i Netlify.'};
+  const t = transport || nodemailer.createTransport({host: cfg.host, port: cfg.port, secure: cfg.port === 465, auth: {user: cfg.user, pass: cfg.pass}});
+  try {
+    await t.verify?.();
+    await t.sendMail({from: {name: 'The Motorsport Lab', address: cfg.user}, to: cfg.notify, subject: 'Testmejl från hemsidan ✓',
+      text: 'Det här är ett testmejl från adminpanelen. Om du läser detta fungerar orderbekräftelserna: hemsidan kan skicka mejl från ' + cfg.user + '.'});
+    return {ok: true, to: cfg.notify, from: cfg.user};
+  } catch (err) {
+    const auth = /auth|535|credential|password|login/i.test(String(err?.message) + String(err?.code));
+    return {ok: false, error: auth ? 'Fel lösenord eller användarnamn för ' + cfg.user + '. Kontrollera SMTP_PASS i Netlify.' : 'Kunde inte skicka: ' + String(err?.message || err).slice(0, 160)};
+  }
+}
