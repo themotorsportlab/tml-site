@@ -11,6 +11,7 @@ const READY=Promise.all([fetch('/api/content').then(r=>{if(!r.ok)throw 0;return 
  $$('[data-set=email]').forEach(a=>{a.href='mailto:'+EMAIL;if(a.dataset.text!=='keep')a.textContent=EMAIL});
  $$('[data-set=youtube]').forEach(a=>{a.href=c.settings.youtube;a.hidden=!c.settings.youtube});
  $$('[data-set=tiktok]').forEach(a=>{a.href=c.settings.tiktok;a.hidden=!c.settings.tiktok});
+ ['instagram','facebook'].forEach(k=>$$('[data-set='+k+']').forEach(a=>{a.href=c.settings[k]||'';a.hidden=!c.settings[k]}));
  $$('[data-set=heroText]').forEach(el=>el.textContent=c.settings.heroText);
  const st=c.settings,name=st.legalName||'The Motorsport Lab';
  $$('[data-set=legalName]').forEach(el=>el.textContent=name);

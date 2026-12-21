@@ -51,6 +51,8 @@ export function validate(input) {
     email: str(s.email, 254, 'E-post'),
     youtube: url(s.youtube, 'YouTube-länk'),
     tiktok: url(s.tiktok, 'TikTok-länk'),
+    instagram: url(s.instagram ?? '', 'Instagram-länk'),
+    facebook: url(s.facebook ?? '', 'Facebook-länk'),
     heroText: str(s.heroText, 240, 'Text på startsidan'),
     studioText: str(s.studioText, 240, 'Text om studion'),
     payMethods: [...new Set(Array.isArray(s.payMethods) ? s.payMethods : [])].filter(m => PAY_METHODS.includes(m)),
