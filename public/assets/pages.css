@@ -242,3 +242,6 @@ nav.links a[href="/shop.html"]::before{content:"";display:inline-block;width:6px
 .wdone{border:1px solid #ff6a2b;border-radius:8px;padding:24px}
 .wdone h2{margin-top:0}
 .fbase{flex-wrap:wrap}
+a[data-set=youtube],a[data-set=tiktok],a[data-set=instagram],a[data-set=facebook]{display:inline-flex;align-items:center;gap:10px}
+.si{width:1.05em;height:1.05em;flex:none}
+.contact .social{flex-wrap:wrap;gap:16px 26px}
