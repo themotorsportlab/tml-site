@@ -3,6 +3,7 @@ import {randomBytes} from 'node:crypto';
 import {issue, clear, verify, checkPassword, locked, failed, reset, password} from './auth.mjs';
 import {load, save} from './content.mjs';
 import {testMail} from './mailer.mjs';
+import {summary} from './stats.mjs';
 
 const json = (status, data, headers = {}) => new Response(JSON.stringify(data), {status, headers: {'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...headers}});
 const MAX_IMAGE = 3 * 1024 * 1024;
@@ -39,6 +40,12 @@ export async function admin(req, {env, stores, ip, transport: deps_transport}) {
     try { body = JSON.parse(raw); } catch { return json(400, {error: 'Ogiltig data'}); }
     try { return json(200, {ok: true, content: await save(stores.content, body)}); }
     catch (err) { return json(err.status || 400, {error: err.message}); }
+  }
+  if (action === 'stats') {
+    let body = {};
+    try { body = JSON.parse((await req.text()).slice(0, 200)); } catch {}
+    const content = await load(stores.content);
+    return json(200, await summary({stores, days: body.days || 30, rates: content.rates}));
   }
   if (action === 'testmail') {
     const r = await testMail(env, deps_transport);

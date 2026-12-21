@@ -54,6 +54,7 @@ $('#save').onclick=async()=>{
 $$('.tabs button').forEach(b=>b.onclick=()=>{
  $$('.tabs button').forEach(x=>x.removeAttribute('aria-current'));b.setAttribute('aria-current','page');
  $$('.tab').forEach(t=>t.hidden=t.id!=='t-'+b.dataset.tab);openId=null;render();scrollTo(0,0);
+ if(b.dataset.tab==='stats')loadStats();
 });
 
 /* ---------- helpers ---------- */
@@ -241,6 +242,68 @@ $('#testmail').onclick=async e=>{
  catch(err){r.textContent='✗ '+err.message;r.style.color='var(--bad)'}
  b.disabled=false;b.textContent='Skicka testmejl';
 };
+/* ---------- statistics ---------- */
+let statDays=30;
+$$('#range button').forEach(b=>b.onclick=()=>{$$('#range button').forEach(x=>x.removeAttribute('aria-pressed'));b.setAttribute('aria-pressed','true');statDays=+b.dataset.d;loadStats()});
+const nf=n=>new Intl.NumberFormat('sv-SE').format(n);
+const pct=x=>(x*100).toLocaleString('sv-SE',{maximumFractionDigits:1})+' %';
+const country=c=>{try{return new Intl.DisplayNames(['sv'],{type:'region'}).of(c)}catch{return c}};
+const flag=c=>/^[A-Z]{2}$/.test(c)?String.fromCodePoint(...[...c].map(x=>127397+x.charCodeAt(0))):'🏳';
+function barList(obj,{label=k=>k,max=8,gray=false}={}){
+ const rows=Object.entries(obj||{}).sort((a,b)=>b[1]-a[1]).slice(0,max);if(!rows.length)return '<p class="empty">Inga data än.</p>';
+ const top=rows[0][1];return '<div class="bars">'+rows.map(([k,n])=>'<div class="r"><span>'+esc(label(k))+'</span><b>'+nf(n)+'</b><i class="'+(gray?'g':'')+'" style="width:'+Math.max(1,n/top*100)+'%"></i></div>').join('')+'</div>';
+}
+function dayChart(days){
+ const W=640,H=180,P={l:30,r:6,t:8,b:22},n=days.length,mx=Math.max(1,...days.map(d=>d.visitors));
+ const nice=mx<=5?5:Math.ceil(mx/(10**Math.floor(Math.log10(mx))))*10**Math.floor(Math.log10(mx));
+ const bw=(W-P.l-P.r)/n,y=v=>P.t+(H-P.t-P.b)*(1-v/nice);
+ let g='';for(const v of [0,nice/2,nice])g+='<line x1="'+P.l+'" x2="'+(W-P.r)+'" y1="'+y(v)+'" y2="'+y(v)+'" stroke="rgba(243,237,227,.08)"/><text x="'+(P.l-6)+'" y="'+(y(v)+4)+'" text-anchor="end" font-size="10" fill="#9d978d">'+nf(Math.round(v))+'</text>';
+ const step=Math.ceil(n/6);let bars='',hits='',lab='';
+ days.forEach((d,i)=>{const x=P.l+i*bw,w=Math.max(1,bw-2),h=H-P.b-y(d.visitors);
+  if(d.visitors)bars+='<path d="M'+(x+1)+','+(H-P.b)+'v'+(-Math.max(0,h-Math.min(4,w/2)))+'q0,-'+Math.min(4,w/2)+' '+Math.min(4,w/2)+',-'+Math.min(4,w/2)+'h'+Math.max(0,w-2*Math.min(4,w/2))+'q'+Math.min(4,w/2)+',0 '+Math.min(4,w/2)+','+Math.min(4,w/2)+'v'+Math.max(0,h-Math.min(4,w/2))+'z" fill="#ff6a2b"/>';
+  if(d.orders)bars+='<circle cx="'+(x+bw/2)+'" cy="'+(y(d.visitors)-8)+'" r="3.5" fill="#4ade80" stroke="#141416" stroke-width="2"/>';
+  hits+='<rect x="'+x+'" y="'+P.t+'" width="'+bw+'" height="'+(H-P.t-P.b)+'" fill="transparent" data-i="'+i+'"/>';
+  if(i%step===0||i===n-1)lab+='<text x="'+(x+bw/2)+'" y="'+(H-6)+'" text-anchor="middle" font-size="10" fill="#9d978d">'+d.day.slice(5).replace('-','/')+'</text>';
+ });
+ return '<div class="chart"><svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Besökare per dag">'+g+bars+lab+hits+'</svg><div class="tip"></div></div>';
+}
+async function loadStats(){
+ const box=$('#stats');box.innerHTML='<p class="hint">Laddar…</p>';
+ let s;try{s=await api('stats',{days:statDays})}catch(err){box.innerHTML='<p class="hint" style="color:var(--bad)">'+esc(err.message)+'</p>';return}
+ const t=s.totals,cur=Object.entries(t.byCurrency).map(([c,v])=>nf(v/100)+' '+c).join(' · ');
+ const films=Object.fromEntries(Object.entries(s.films).map(([id,n])=>[data.films.find(f=>f.id===id)?.title||id,n]));
+ const items=Object.fromEntries(Object.entries(s.items).map(([id,n])=>[data.offers.find(o=>o.id===id)?.name||id,n]));
+ const f=s.funnel,fun={'Besökte butiken':f.shop,'Lade i varukorgen':f.cart,'Startade kassan':f.checkout,'Betalade':f.purchase};
+ box.innerHTML=
+  '<div class="kpis">'+
+   '<div class="kpi live"><span>Just nu</span><b>'+nf(t.live)+'</b><small>senaste 5 min</small></div>'+
+   '<div class="kpi"><span>Besökare</span><b>'+nf(t.visitors)+'</b><small>'+nf(t.pageviews)+' sidvisningar</small></div>'+
+   '<div class="kpi"><span>Försäljning</span><b>'+nf(t.revenueSEK)+' kr</b><small>'+(cur||'Inga köp än')+'</small></div>'+
+   '<div class="kpi"><span>Ordrar</span><b>'+nf(t.orders)+'</b><small>betalda via butiken</small></div>'+
+   '<div class="kpi"><span>Konvertering</span><b>'+pct(t.conversion)+'</b><small>besökare som köpte</small></div>'+
+   '<div class="kpi"><span>Offertförfrågningar</span><b>'+nf(s.events.quote+s.events.contact)+'</b><small>från butik och kontakt</small></div>'+
+  '</div>'+
+  (statDays>1?'<div class="panel"><h3>Besökare per dag <small><span style="color:#ff6a2b">■</span> besökare &nbsp;<span style="color:#4ade80">●</span> dag med köp</small></h3>'+dayChart(s.days)+'</div>':'')+
+  '<div class="panel funnel"><h3>Köptratt <small>unika besökare</small></h3>'+barList(fun,{label:k=>k,max:4})+'</div>'+
+  '<div class="grid2">'+
+   '<div class="panel"><h3>Populära sidor</h3>'+barList(s.pages,{label:p=>({'/':'Startsidan','/index.html':'Startsidan','/shop':'Butiken','/shop.html':'Butiken','/films':'Filmer','/films.html':'Filmer','/contact':'Kontakt','/contact.html':'Kontakt'})[p]||p})+'</div>'+
+   '<div class="panel"><h3>Varifrån de kommer</h3>'+barList(s.refs,{label:r=>r==='(direct)'?'Direkt / okänt':r})+'</div>'+
+   '<div class="panel"><h3>Länder</h3>'+barList(s.countries,{label:c=>flag(c)+' '+country(c)})+'</div>'+
+   '<div class="panel"><h3>Enheter</h3>'+barList({'Mobil':s.devices.mobile||0,'Dator':s.devices.desktop||0},{gray:true})+'</div>'+
+   '<div class="panel"><h3>Mest tittade filmer</h3>'+barList(films)+'</div>'+
+   '<div class="panel"><h3>Lagt i varukorgen</h3>'+barList(items)+'</div>'+
+  '</div>'+
+  (Object.keys(s.utm).length?'<div class="panel"><h3>Kampanjlänkar (utm_source)</h3>'+barList(s.utm)+'</div>':'')+
+  '<div class="panel orders"><h3>Senaste ordrar</h3>'+(s.orders.length?s.orders.map(o=>'<div class="o"><span>'+esc(o.items.map(i=>i.qty+' × '+i.name).join(', ')||'Order')+'</span><b>'+nf(o.total/100)+' '+o.currency+'</b><small>TML-'+esc(o.id)+(o.code?' · kod '+esc(o.code):'')+'</small><small>'+esc(o.day||'')+'</small></div>').join(''):'<p class="empty">Inga ordrar i perioden.</p>')+'</div>';
+ const ch=$('#stats .chart');
+ if(ch){const tip=$('.tip',ch);
+  ch.addEventListener('pointermove',e=>{const r=e.target.closest('[data-i]');if(!r){tip.classList.remove('on');return}
+   const d=s.days[+r.dataset.i],b=ch.getBoundingClientRect(),rb=r.getBoundingClientRect();
+   tip.innerHTML='<b>'+d.day+'</b><br>'+nf(d.visitors)+' besökare · '+nf(d.pageviews)+' visningar'+(d.orders?'<br>'+d.orders+' order':'');
+   tip.style.left=Math.min(b.width-70,Math.max(70,rb.left-b.left+rb.width/2))+'px';tip.style.top=(rb.top-b.top+20)+'px';tip.classList.add('on')});
+  ch.addEventListener('pointerleave',()=>tip.classList.remove('on'));}
+}
+
 function render(){renderFilms();renderOffers();renderPromo();renderSettings();changed()}
 
 /* ---------- boot ---------- */

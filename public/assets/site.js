@@ -16,6 +16,14 @@ const READY=Promise.all([fetch('/api/content').then(r=>{if(!r.ok)throw 0;return 
  return c;
 });
 
+/* ---------- cookie-free statistics ---------- */
+function track(t,e,d){
+ if(navigator.webdriver||location.pathname.startsWith('/admin'))return;
+ const body=JSON.stringify({t,e,d,p:location.pathname,r:document.referrer,u:new URLSearchParams(location.search).get('utm_source')||''});
+ try{if(!navigator.sendBeacon?.('/api/hit',new Blob([body],{type:'application/json'})))fetch('/api/hit',{method:'POST',body,headers:{'Content-Type':'application/json'},keepalive:true})}catch{}
+}
+track('pv');
+
 /* ---------- currency ---------- */
 function guessCurrency(){
  const l=(navigator.language||'en').toLowerCase();
@@ -85,6 +93,7 @@ function openFilm(id,push=true){
  const frame=$('.frame',p);frame.classList.toggle('vertical',f.short);
  frame.innerHTML='<iframe src="https://www.youtube-nocookie.com/embed/'+encodeURIComponent(f.yt)+'?autoplay=1&rel=0&modestbranding=1&playsinline=1" title="'+esc(f.title)+'" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>';
  p.classList.add('on');document.body.classList.add('lock');$('.x',p).focus();
+ track('ev','film',f.id);
 }
 function closeFilm(fromHistory){
  const p=$('.player');if(!p?.classList.contains('on'))return;

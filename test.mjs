@@ -287,3 +287,48 @@ test('admin test mail reports success and wrong password clearly', async () => {
   assert.match((await none.json()).error, /saknas/);
   assert.equal((await admin(post('/api/admin/testmail', {}), {env: base, stores: s, ip: 'a'})).status, 401);
 });
+
+/* ---------- statistics ---------- */
+import {hit, summary, refHost} from './netlify/lib/stats.mjs';
+const blobStore = () => { const m = new Map(); let v = 0; return {m,
+  get: async (k, o) => m.has(k) ? (o?.type === 'json' ? JSON.parse(m.get(k).d) : m.get(k).d) : null,
+  getWithMetadata: async (k, o) => m.has(k) ? {data: o?.type === 'json' ? JSON.parse(m.get(k).d) : m.get(k).d, etag: m.get(k).e} : null,
+  set: async (k, d, o = {}) => { if (o.onlyIfNew && m.has(k)) return {modified: false}; if (o.onlyIfMatch && m.get(k)?.e !== o.onlyIfMatch) return {modified: false}; m.set(k, {d, e: 'e' + (++v)}); return {modified: true}; },
+  setJSON: async function (k, d, o) { return this.set(k, JSON.stringify(d), o); },
+  list: async ({prefix}) => ({blobs: [...m.keys()].filter(k => k.startsWith(prefix)).map(key => ({key}))}) };
+};
+const hitReq = (body, ua = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0) Mobile', path = '/api/hit') => new Request(site + path, {method: 'POST', body: JSON.stringify(body), headers: {origin: site, 'user-agent': ua, 'content-type': 'application/json'}});
+
+test('stats: visitors are counted once per day, no IP stored, bots and admin ignored', async () => {
+  const stores = {stats: blobStore(), payments: blobStore()};
+  const now = Date.parse('2026-12-21T12:00:00Z');
+  await hit(hitReq({t: 'pv', p: '/', r: 'https://www.instagram.com/x'}), {stores, ip: '1.1.1.1', country: 'se', now});
+  await hit(hitReq({t: 'pv', p: '/shop'}), {stores, ip: '1.1.1.1', country: 'se', now: now + 1000});
+  await hit(hitReq({t: 'pv', p: '/shop', r: site + '/'}, 'Mozilla/5.0 (Windows NT 10.0)'), {stores, ip: '2.2.2.2', country: 'GB', now});
+  await hit(hitReq({t: 'pv', p: '/'}, 'Googlebot/2.1'), {stores, ip: '3.3.3.3', now});
+  await hit(hitReq({t: 'pv', p: '/admin.html'}), {stores, ip: '4.4.4.4', now});
+  await hit(hitReq({t: 'ev', e: 'add_to_cart', d: 'race-edits'}), {stores, ip: '1.1.1.1', now});
+  await hit(hitReq({t: 'ev', e: 'add_to_cart', d: 'race-edits'}), {stores, ip: '1.1.1.1', now});
+  await hit(hitReq({t: 'ev', e: 'evil<script>'}), {stores, ip: '1.1.1.1', now});
+  const raw = [...stores.stats.m.values()].map(x => x.d).join(' ');
+  assert.ok(!raw.includes('1.1.1.1') && !raw.includes('2.2.2.2'), 'no IPs stored');
+  await stores.payments.setJSON('cs_live_aaaaaaaa11111111', {paid: true, at: now, currency: 'sek', total: 108000, items: [{name: 'Race edits', qty: 1}], code: 'TML10'});
+  const s = await summary({stores, days: 7, now: now + 60e3, rates: DEFAULT.rates});
+  assert.equal(s.totals.visitors, 2); assert.equal(s.totals.pageviews, 3); assert.equal(s.totals.live, 2);
+  assert.deepEqual(s.countries, {SE: 1, GB: 1}); assert.deepEqual(s.devices, {mobile: 1, desktop: 1});
+  assert.equal(s.refs['instagram.com'], 1); assert.equal(s.refs['(direct)'], 1);
+  assert.equal(s.funnel.shop, 2); assert.equal(s.funnel.cart, 1); // unique shop visitors (1.1.1.1 + 2.2.2.2) assert.equal(s.items['race-edits'], 2);
+  assert.equal(s.totals.orders, 1); assert.equal(s.totals.revenueSEK, 1080); assert.equal(s.orders[0].code, 'TML10');
+  assert.equal(s.days.length, 7); assert.equal(s.days.at(-1).orders, 1);
+  assert.equal(refHost('https://themotorsportlab.com/x', 'themotorsportlab.com'), '');
+  // another site can't post
+  assert.equal((await hit(new Request(site + '/api/hit', {method: 'POST', body: '{}', headers: {origin: 'https://evil.example', 'user-agent': 'x'}}), {stores, ip: '9', now})).status, 403);
+});
+
+test('stats: parallel hits are not lost (etag retry)', async () => {
+  const stores = {stats: blobStore(), payments: blobStore()};
+  const now = Date.parse('2026-12-21T12:00:00Z');
+  await Promise.all(Array.from({length: 20}, (_, i) => hit(hitReq({t: 'pv', p: '/'}), {stores, ip: 'ip' + i, now})));
+  const s = await summary({stores, days: 1, now, rates: DEFAULT.rates});
+  assert.equal(s.totals.pageviews, 20); assert.equal(s.totals.visitors, 20);
+});

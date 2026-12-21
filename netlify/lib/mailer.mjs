@@ -60,12 +60,12 @@ ${steps.map((s, i) => `<table role="presentation" width="100%" cellpadding="0" c
 }
 
 // Sends the customer confirmation and a short "new order" note to the studio. Never throws.
-export async function sendOrderMails(session, {stripe, env, transport}) {
+export async function sendOrderMails(session, {stripe, env, transport, items: known}) {
   const cfg = mailConfig(env);
   const to = session.customer_details?.email;
   if (!cfg || !to) { if (!cfg) console.warn('order mail skipped: SMTP not configured'); return false; }
   try {
-    const items = (await stripe.checkout.sessions.listLineItems(session.id, {limit: 50})).data;
+    const items = known?.length ? known : (await stripe.checkout.sessions.listLineItems(session.id, {limit: 50})).data;
     const m = confirmation(session, items, cfg);
     const t = transport || nodemailer.createTransport({host: cfg.host, port: cfg.port, secure: cfg.port === 465, auth: {user: cfg.user, pass: cfg.pass}});
     await t.sendMail({from: {name: 'The Motorsport Lab', address: cfg.user}, to, replyTo: cfg.replyTo, subject: m.subject, text: m.text, html: m.html});

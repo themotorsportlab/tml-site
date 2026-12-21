@@ -26,7 +26,7 @@ function priceHTML(id){
  return '<span class="sale">'+pre+money(p.now/100)+post+'</span> <s>'+money(p.was/100)+'</s> <em class="off">−'+p.pct+'%</em>';
 }
 function save(bump){store.set(CART,cart);cartCount(bump);renderCart()}
-function add(id){if(!O(id))return;cart[id]=Math.min(99,(cart[id]||0)+1);save(true);openCart()}
+function add(id){if(!O(id))return;track('ev','add_to_cart',id);cart[id]=Math.min(99,(cart[id]||0)+1);save(true);openCart()}
 
 /* ---------- packages + quote rows ---------- */
 function renderPackages(){
@@ -103,7 +103,7 @@ if($('.codeform')){
    const r=await fetch('/api/code',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:inp.value})});
    const j=await r.json().catch(()=>({}));
    if(!r.ok)throw Error(j.error||'This code is not valid.');
-   CODE={code:j.code,percent:j.percent};sessionStorage.setItem('tml-code',JSON.stringify(CODE));inp.value='';renderCart();
+   CODE={code:j.code,percent:j.percent};track('ev','code',j.code);sessionStorage.setItem('tml-code',JSON.stringify(CODE));inp.value='';renderCart();
   }catch(err){msg.textContent=err.message}
   btn.disabled=false;
  };
@@ -117,7 +117,7 @@ function quoteText(){
 }
 if($('.qform')){
  $('.quotebtn').onclick=()=>{$('.qform').classList.add('on');$('.qform input').focus()};
- $('.qform').onsubmit=e=>{e.preventDefault();location.href='mailto:'+EMAIL+'?subject='+encodeURIComponent('Studio shop quote')+'&body='+encodeURIComponent(quoteText())};
+ $('.qform').onsubmit=e=>{e.preventDefault();track('ev','quote');location.href='mailto:'+EMAIL+'?subject='+encodeURIComponent('Studio shop quote')+'&body='+encodeURIComponent(quoteText())};
  $('.qform .copy').onclick=e=>copy(quoteText(),e.currentTarget,'Copy request');
 }
 
@@ -136,6 +136,7 @@ async function api(path,data){
 function loadStripe(){return window.Stripe?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://js.stripe.com/v3/';s.onload=ok;s.onerror=()=>no(Error('the payment form could not load; check your connection or ad blocker'));document.head.append(s)})}
 let embedded;
 async function startCheckout(btn){
+ track('ev','checkout');
  btn.disabled=true;const label=btn.innerHTML;btn.textContent='Starting secure checkout…';
  try{
   const data=JSON.stringify({cart,currency,code:CODE?.code||''});
@@ -175,6 +176,7 @@ async function confirmReturn(){
   try{const r=await fetch('/api/status?session_id='+encodeURIComponent(sid));if(r.ok&&(await r.json()).paid){
    const a=attempt();if(a&&a.data===JSON.stringify({cart,currency,code:CODE?.code||''})){cart={};CODE=null;sessionStorage.removeItem('tml-code');save()}
    sessionStorage.removeItem(ATT);
+   track('ev','purchase');
    set('Chequered flag','Payment received. Your receipt is on its way by email, and we’ll be in touch to agree the brief.');$('.flag',msg).hidden=false;return}}catch{}
   await new Promise(r=>setTimeout(r,2500));
  }

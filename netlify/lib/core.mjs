@@ -133,10 +133,13 @@ export async function webhook(req, {stripe, store, env, transport}) {
 // Records a paid session once (and counts its discount code). Shared by the webhook and the status check.
 async function recordPaid(store, s, deps = {}) {
   if (await store.get(s.id, {type: 'json'})) return;
-  await store.setJSON(s.id, {paid: true, currency: s.currency, total: s.amount_total});
+  let items = [];
+  try { if (deps.stripe) items = (await deps.stripe.checkout.sessions.listLineItems(s.id, {limit: 50})).data; } catch (err) { console.error('line items', err?.message); }
+  await store.setJSON(s.id, {paid: true, at: Date.now(), currency: s.currency, total: s.amount_total, code: s.metadata?.code || '',
+    items: items.map(i => ({name: String(i.description || '').replace(/\s*\(−\d+%\)$/, ''), qty: i.quantity}))});
   if (s.metadata?.code) await store.setJSON(usesKey(s.metadata.code), {n: (await codeUses(store, s.metadata.code)) + 1});
   // first time this order is seen as paid: confirmation to the customer + note to the studio
-  if (deps.stripe && deps.env) await sendOrderMails(s, deps);
+  if (deps.stripe && deps.env) await sendOrderMails(s, {...deps, items});
 }
 
 // Is this checkout paid? Answered from our own record, or else by asking Stripe directly
