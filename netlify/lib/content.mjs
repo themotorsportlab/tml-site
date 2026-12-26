@@ -1,5 +1,6 @@
 // Site content: stored in Netlify Blobs, edited from /admin, with public/content.json as the starting point.
 import DEFAULT from '../../public/content.json' with {type: 'json'};
+import {withAdditions} from './additions.mjs';
 export {DEFAULT};
 
 export const CURRENCIES = ['EUR', 'SEK', 'USD', 'GBP', 'NOK', 'DKK', 'CAD', 'AUD'];
@@ -121,6 +122,7 @@ export function validate(input) {
       out.prices = {};
       for (const c of CURRENCIES) out.prices[c] = amount(o.prices?.[c], out.name + ' pris ' + c);
       if (o.sale && o.sale.percent) out.sale = {percent: pct(o.sale.percent, out.name + ' rea'), ...period(o.sale, out.name + ' rea')};
+      if (o.fullPrice === true) out.fullPrice = true; // not part of site-wide campaigns
     }
     return out;
   });
@@ -161,16 +163,17 @@ export function validate(input) {
 
   const lists = Object.fromEntries(Object.keys(LISTS).map(k => [k, listOf(input, k)]));
   if (lists.events.length) lists.events.sort((a, b) => a.date.localeCompare(b.date));
-  return {rev: Number.isInteger(input.rev) ? input.rev : 0, settings, currencies: CURRENCIES, rates, offers, films, campaign, codes, ...lists};
+  return {rev: Number.isInteger(input.rev) ? input.rev : 0, settings, currencies: CURRENCIES, rates, offers, films, campaign, codes, ...lists,
+    added: (Array.isArray(input.added) ? input.added : []).filter(x => typeof x === 'string' && SLUG.test(x)).slice(0, 50)};
 }
 
 const KEY = 'site';
 export async function load(store) {
   try {
     const saved = await store.get(KEY, {type: 'json'});
-    if (saved) { for (const k of Object.keys(LISTS)) if (!(k in saved)) saved[k] = DEFAULT[k] || []; return saved; }
+    if (saved) { for (const k of Object.keys(LISTS)) if (!(k in saved)) saved[k] = DEFAULT[k] || []; return withAdditions(saved); }
   } catch (err) { console.error('content load', err?.message); }
-  return DEFAULT;
+  return withAdditions(DEFAULT);
 }
 // Saves only if nobody else saved in between (rev check). Returns the stored content.
 export async function save(store, input) {
