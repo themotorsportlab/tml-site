@@ -54,9 +54,9 @@ if($('#shopcats')){
 /* ---------- packages + quote rows ---------- */
 function renderPackages(){
  const el=$('#packages');if(!el)return;
- const list=offers.filter(o=>o.kind==='pay'&&inCat(o)),n=String(list.length).padStart(2,'0');
+ const list=offers.filter(o=>o.kind==='pay'&&inCat(o)).slice(0,$('#shopcats')?99:6),n=String(list.length).padStart(2,'0');
  el.style.setProperty('--cols',list.length===4?2:Math.min(3,list.length||1));
- el.innerHTML=list.map((o,i)=>'<article class="pkg rv" style="--d:'+(i%3*.1)+'s;--shot:url(\''+esc(o.image)+'\')"><div class="num"><span>'+String(i+1).padStart(2,'0')+' / '+n+'</span><em>Fixed price</em></div><h3>'+esc(o.name)+'</h3><p>'+esc(o.text)+'</p><div class="price"><span class="v"><span data-price="'+esc(o.id)+'">'+priceHTML(o.id)+'</span><small class="paywith" data-paywith></small></span><button class="btn primary" data-add="'+esc(o.id)+'">Add <span class="arr">→</span></button></div></article>').join('');
+ el.innerHTML=list.map((o,i)=>'<article class="pkg rv" style="--d:'+(i%3*.1)+'s;--shot:url(\''+esc(o.image)+'\')"><div class="num"><span>'+String(i+1).padStart(2,'0')+' / '+n+'</span><em>Fixed price</em></div><h3>'+esc(o.name)+'</h3><p>'+esc(o.text)+'</p><div class="price"><span class="v"><span data-price="'+esc(o.id)+'">'+priceHTML(o.id)+'</span><small class="paywith" data-paywith></small></span><button class="btn primary" data-add="'+esc(o.id)+'">Add <span class="arr">→</span></button></div></article>').join('')+(list.length>4?'<div class="pkg-fill"></div>'.repeat((3-list.length%3)%3):'');
  reveal(el);
 }
 function renderQuotes(){

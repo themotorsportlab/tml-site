@@ -482,7 +482,7 @@ test('deployed additions reach saved content once, and stay removed or edited wh
   live.offers[0].prices.USD = 130;
   await st.setJSON('site', live);
   let c = await load(st);
-  assert.deepEqual(c.offers.slice(0, 4).map(o => o.id), ['race-edits', 'sim-highlight', 'karting-clip', 'clip-pack']);
+  assert.deepEqual(c.offers.slice(0, 4).map(o => o.id), ['race-edits', 'sim-highlight', 'sim-livery', 'karting-clip']);
   assert.equal(c.offers[0].prices.USD, 130);
   assert.equal(c.offers.length, DEFAULT.offers.length + BATCHES[0].offers.length);
   assert.doesNotThrow(() => validate(c));
@@ -500,12 +500,12 @@ test('services outside campaigns keep their price, and Stripe charges it', async
   const c = clone(await load(memStore()));
   c.campaign = {active: true, name: 'Sale', percent: 40, from: '', until: ''};
   const pack = c.offers.find(o => o.id === 'clip-pack');
-  assert.deepEqual(priceFor(pack, 'USD', c), {was: 24900, now: 24900, pct: 0});
-  assert.equal(lineItems({'clip-pack': 1}, 'USD', c)[0].price_data.unit_amount, 24900);
+  assert.deepEqual(priceFor(pack, 'USD', c), {was: 16900, now: 16900, pct: 0});
+  assert.equal(lineItems({'clip-pack': 1}, 'USD', c)[0].price_data.unit_amount, 16900);
   assert.equal(priceFor(c.offers[0], 'USD', c).pct, 40);
   pack.sale = {percent: 10, from: '', until: ''};
   assert.equal(priceFor(pack, 'USD', c).pct, 10);
-  assert.throws(() => lineItems({'sim-livery': 1}, 'USD', c));
+  assert.throws(() => lineItems({cutdowns: 1}, 'USD', c));
 });
 
 test('categories: added once to existing services, editable and validated', async () => {

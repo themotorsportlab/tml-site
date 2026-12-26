@@ -69,7 +69,8 @@
 .pkg .price .v{font:500 clamp(26px,2.4vw,34px)/1 var(--sans);letter-spacing:-.02em}
 .pkg .price .v small{display:block;font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--mute);margin-top:8px}
 .pkg .btn{padding:14px 20px}
-@media (max-width:980px){.pkgs{grid-template-columns:1fr}.pkg{min-height:420px}}
+.pkg-fill{background:var(--ink)}
+@media (max-width:980px){.pkg-fill{display:none}.pkgs{grid-template-columns:1fr}.pkg{min-height:420px}}
 
 /* ---------- process ---------- */
 .process{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(20px,3vw,40px);counter-reset:s}
