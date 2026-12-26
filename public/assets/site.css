@@ -125,8 +125,8 @@ section{position:relative}
 
 /* filters */
 .chips{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:50px}
-.chips button{padding:10px 18px;border:1px solid var(--line2);border-radius:99px;font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--mute);transition:all .35s var(--ease)}
-.chips button:hover{color:var(--ivory);border-color:var(--ivory)}
+.chips button,.chips a{padding:10px 18px;border:1px solid var(--line2);border-radius:99px;font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--mute);transition:all .35s var(--ease)}
+.chips button:hover,.chips a:hover{color:var(--ivory);border-color:var(--ivory)}
 .chips button[aria-pressed=true]{background:var(--ivory);color:var(--ink);border-color:var(--ivory)}
 .more{margin:60px auto 0;display:flex}
 

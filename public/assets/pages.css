@@ -351,3 +351,18 @@ a[data-set=youtube],a[data-set=tiktok],a[data-set=instagram],a[data-set=facebook
 .facade .pl::after{content:"";position:absolute;left:34px;top:27px;border:15px solid transparent;border-left:22px solid var(--ink);border-right:0}
 .fdesc{color:var(--mute);max-width:640px;margin:28px 0 26px;font-size:17px}
 .filmhero .cta{display:flex;gap:12px;flex-wrap:wrap}
+
+/* ---------- home: iRacing liveries ---------- */
+.liv{padding:clamp(60px,8vw,120px) 0;border-bottom:1px solid var(--line)}
+.liv .wrap{display:grid;grid-template-columns:1.25fr 1fr;gap:clamp(28px,5vw,80px);align-items:center}
+.liv-pic{display:block;position:relative;overflow:hidden}
+.liv-pic img{display:block;width:100%;height:auto;transition:transform 1.4s var(--ease)}
+.liv-pic:hover img{transform:scale(1.03)}
+.liv-pic .label{display:block;margin-top:12px;font-size:10px;letter-spacing:.12em;color:var(--mute)}
+.liv h2{font-size:clamp(56px,7vw,110px);margin:18px 0 22px}
+.liv-t p{color:var(--mute);max-width:42ch}
+.liv-p{font:500 34px/1 var(--sans);margin:26px 0}
+.liv-b{display:flex;gap:14px;flex-wrap:wrap}
+.liv-c{grid-column:1/-1;margin:0}
+.pkg.picked{box-shadow:inset 0 0 0 1px var(--accent)}
+@media (max-width:820px){.liv .wrap{grid-template-columns:1fr}}

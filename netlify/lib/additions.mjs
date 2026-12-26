@@ -32,6 +32,8 @@ export const BATCHES = [{
   ],
 }];
 
+// The owner may have added the same service by hand in /admin, under another id.
+const same = (a, b) => a.id === b.id || a.name.trim().toLowerCase() === b.name.toLowerCase();
 const MAX = {offers: 30, faq: 40};
 // Returns the content with any batches it has not received yet. Existing entries only gain a category if they have none.
 export function withAdditions(content, batches = BATCHES) {
@@ -41,11 +43,14 @@ export function withAdditions(content, batches = BATCHES) {
   const offers = [...content.offers], faq = [...(content.faq || [])];
   for (const b of todo) {
     for (const {offer, after} of b.offers || []) {
-      if (offers.length >= MAX.offers || offers.some(o => o.id === offer.id)) continue;
+      if (offers.length >= MAX.offers || offers.some(o => same(o, offer))) continue;
       const i = offers.findIndex(o => o.id === after);
       offers.splice(i < 0 ? offers.length : i + 1, 0, structuredClone(offer));
     }
-    if (b.cats) offers.forEach((o, i) => { if (!o.cats && b.cats[o.id]) offers[i] = {...o, cats: [...b.cats[o.id]]}; });
+    if (b.cats) offers.forEach((o, i) => {
+      const cats = b.cats[o.id] || b.cats[(b.offers || []).find(x => same(o, x.offer))?.offer.id];
+      if (!o.cats && cats) offers[i] = {...o, cats: [...cats]};
+    });
     for (const f of b.faq || []) if (faq.length < MAX.faq && !faq.some(x => x.id === f.id)) faq.push({...f});
   }
   return {...content, offers, faq, added: [...added, ...todo.map(b => b.id)]};
