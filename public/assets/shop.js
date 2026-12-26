@@ -34,7 +34,22 @@ const slug=s=>s.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g,'-').repla
 let cat='';
 const inCat=o=>!cat||(o.cats||[]).includes(cat);
 const shopCats=()=>{const rank=c=>{const i=CAT_ORDER.indexOf(c);return i<0?99:i};return [...new Set(offers.flatMap(o=>o.cats||[]))].sort((a,b)=>rank(a)-rank(b))};
-function catFromHash(){const h=location.hash.slice(1);cat=$('#shopcats')&&h?shopCats().find(c=>slug(c)===h)||'':''}
+// The iRacing livery, also when it was added by hand in /admin under another id.
+const livery=()=>offers.find(o=>o.id==='sim-livery')||offers.find(o=>o.kind==='pay'&&/iracing/i.test(o.name)&&/liver/i.test(o.name));
+const offerFromHash=()=>{const h=location.hash.slice(1);return h==='sim-livery'?livery():offers.find(o=>o.id===h)};
+// #sim-racing opens a category, #sim-livery opens that service's category and scrolls to it.
+function catFromHash(){const h=location.hash.slice(1);cat=$('#shopcats')&&h?shopCats().find(c=>slug(c)===h)||offerFromHash()?.cats?.[0]||'':''}
+function showOffer(){
+ const o=$('#shopcats')&&offerFromHash(),el=o&&$$('[data-add]').find(b=>b.dataset.add===o.id)?.closest('.pkg,.qrow');if(!el)return;
+ el.classList.add('picked');requestAnimationFrame(()=>el.scrollIntoView({block:'center'}));
+}
+function renderHome(){
+ const el=$('#liveries'),o=livery();if(!el||!o)return;
+ $('#livPrice').dataset.price=o.id;$('#livPrice').innerHTML=priceHTML(o.id);
+ const b=$('#livAdd');b.dataset.add=o.id;if(o.kind!=='pay')b.firstChild.textContent='Request a livery ';
+ $('#homecats').innerHTML=shopCats().map(c=>'<a href="/shop.html#'+slug(c)+'">'+esc(c)+'</a>').join('');
+ el.hidden=false;$('#heroLivery').hidden=false;
+}
 function renderCats(){
  const el=$('#shopcats');if(!el)return;
  const list=shopCats();el.hidden=!list.length;
@@ -48,7 +63,7 @@ function showCat(){
 }
 if($('#shopcats')){
  $('#shopcats').onclick=e=>{const b=e.target.closest('[data-cat]');if(!b)return;cat=b.dataset.cat;history.replaceState(null,'',location.pathname+location.search+(cat?'#'+slug(cat):''));showCat()};
- addEventListener('hashchange',()=>{const old=cat;catFromHash();if(cat!==old)showCat()});
+ addEventListener('hashchange',()=>{const old=cat;catFromHash();if(cat!==old)showCat();showOffer()});
 }
 
 /* ---------- packages + quote rows ---------- */
@@ -210,7 +225,7 @@ async function confirmReturn(){
 /* ---------- boot ---------- */
 (async()=>{
  try{P=await READY}catch{}
- loadCart();cartCount();catFromHash();renderCats();if($('#shopcats'))showCat();else{renderPackages();renderQuotes()}
+ loadCart();cartCount();catFromHash();renderCats();if($('#shopcats')){showCat();showOffer()}else{renderPackages();renderQuotes();renderHome()}
  refreshPrices();
  try{const c=await (await fetch('/api/config')).json();mode=c.mode;payReady=mode==='test'||mode==='live'}catch{payReady=false}
  if(mode==='test'){document.body.classList.add('sandbox');$('.notice')?.classList.add('on')}

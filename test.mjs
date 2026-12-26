@@ -496,6 +496,16 @@ test('deployed additions reach saved content once, and stay removed or edited wh
   assert.equal(c.offers.find(o => o.id === 'clip-pack').fullPrice, true);
 });
 
+test('additions do not duplicate a service the owner already added by hand', async () => {
+  const st = memStore();
+  const live = {...clone(DEFAULT), rev: 12};
+  live.offers.push({...clone(live.offers[0]), id: 'service-abc', name: 'iRacing Livery'});
+  await st.setJSON('site', live);
+  const c = await load(st), mine = c.offers.filter(o => /iracing livery/i.test(o.name));
+  assert.deepEqual(mine.map(o => o.id), ['service-abc']);
+  assert.deepEqual(mine[0].cats, ['Sim racing', 'Graphics']);
+});
+
 test('services outside campaigns keep their price, and Stripe charges it', async () => {
   const c = clone(await load(memStore()));
   c.campaign = {active: true, name: 'Sale', percent: 40, from: '', until: ''};
