@@ -118,6 +118,10 @@ export function validate(input) {
     const image = str(o.image, 80, n + ' bild');
     if (!IMAGE.test(image)) throw Error(n + ': ogiltig bild');
     const out = {id: o.id, name: str(o.name, 60, n + ' namn'), kind: o.kind, text: str(o.text, 400, n + ' beskrivning'), image};
+    if (o.cats !== undefined) {
+      if (!Array.isArray(o.cats) || o.cats.length > 5) throw Error(n + ': max 5 kategorier');
+      out.cats = [...new Map(o.cats.map(c => str(c, 30, n + ' kategori')).map(c => [c.toLowerCase(), c])).values()];
+    }
     if (o.kind !== 'quote') {
       out.prices = {};
       for (const c of CURRENCIES) out.prices[c] = amount(o.prices?.[c], out.name + ' pris ' + c);

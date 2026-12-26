@@ -28,19 +28,42 @@ function priceHTML(id){
 function save(bump){store.set(CART,cart);cartCount(bump);renderCart()}
 function add(id){if(!O(id))return;track('ev','add_to_cart',id);cart[id]=Math.min(99,(cart[id]||0)+1);save(true);openCart()}
 
+/* ---------- categories (shop page only) ---------- */
+const CAT_ORDER=['Sim racing','Karting','Video','Graphics','Sponsors'];
+const slug=s=>s.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+let cat='';
+const inCat=o=>!cat||(o.cats||[]).includes(cat);
+const shopCats=()=>{const rank=c=>{const i=CAT_ORDER.indexOf(c);return i<0?99:i};return [...new Set(offers.flatMap(o=>o.cats||[]))].sort((a,b)=>rank(a)-rank(b))};
+function catFromHash(){const h=location.hash.slice(1);cat=$('#shopcats')&&h?shopCats().find(c=>slug(c)===h)||'':''}
+function renderCats(){
+ const el=$('#shopcats');if(!el)return;
+ const list=shopCats();el.hidden=!list.length;
+ el.innerHTML=['',...list].map(c=>'<button data-cat="'+esc(c)+'" aria-pressed="'+(c===cat)+'">'+esc(c||'All')+'</button>').join('');
+}
+function showCat(){
+ renderPackages();renderQuotes();payChips();
+ $$('#shopcats button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.cat===cat));
+ const pay=offers.some(o=>o.kind==='pay'&&inCat(o)),custom=offers.some(o=>o.kind!=='pay'&&inCat(o));
+ $('#packages').hidden=!pay;$('#custom').hidden=!custom;
+}
+if($('#shopcats')){
+ $('#shopcats').onclick=e=>{const b=e.target.closest('[data-cat]');if(!b)return;cat=b.dataset.cat;history.replaceState(null,'',location.pathname+location.search+(cat?'#'+slug(cat):''));showCat()};
+ addEventListener('hashchange',()=>{const old=cat;catFromHash();if(cat!==old)showCat()});
+}
+
 /* ---------- packages + quote rows ---------- */
 function renderPackages(){
  const el=$('#packages');if(!el)return;
- const list=offers.filter(o=>o.kind==='pay'),n=String(list.length).padStart(2,'0');
- el.style.setProperty('--cols',Math.min(3,list.length||1));
+ const list=offers.filter(o=>o.kind==='pay'&&inCat(o)),n=String(list.length).padStart(2,'0');
+ el.style.setProperty('--cols',list.length===4?2:Math.min(3,list.length||1));
  el.innerHTML=list.map((o,i)=>'<article class="pkg rv" style="--d:'+(i%3*.1)+'s;--shot:url(\''+esc(o.image)+'\')"><div class="num"><span>'+String(i+1).padStart(2,'0')+' / '+n+'</span><em>Fixed price</em></div><h3>'+esc(o.name)+'</h3><p>'+esc(o.text)+'</p><div class="price"><span class="v"><span data-price="'+esc(o.id)+'">'+priceHTML(o.id)+'</span><small class="paywith" data-paywith></small></span><button class="btn primary" data-add="'+esc(o.id)+'">Add <span class="arr">→</span></button></div></article>').join('');
  reveal(el);
 }
 function renderQuotes(){
  const el=$('#quotes');if(!el)return;
  let n=3;
- n=offers.filter(o=>o.kind==='pay').length;
- el.innerHTML=offers.filter(o=>o.kind!=='pay').map(o=>'<div class="qrow rv"><span class="mono">'+String(++n).padStart(2,'0')+'</span><h3>'+esc(o.name)+'</h3><p>'+esc(o.text)+'</p><div class="side"><small data-price="'+esc(o.id)+'">'+priceHTML(o.id)+'</small><button class="addq" data-add="'+esc(o.id)+'">Add to quote +</button></div></div>').join('');
+ n=offers.filter(o=>o.kind==='pay'&&inCat(o)).length;
+ el.innerHTML=offers.filter(o=>o.kind!=='pay'&&inCat(o)).map(o=>'<div class="qrow rv"><span class="mono">'+String(++n).padStart(2,'0')+'</span><h3>'+esc(o.name)+'</h3><p>'+esc(o.text)+'</p><div class="side"><small data-price="'+esc(o.id)+'">'+priceHTML(o.id)+'</small><button class="addq" data-add="'+esc(o.id)+'">Add to quote +</button></div></div>').join('');
  reveal(el);
 }
 const PM={visa:'VISA',mastercard:'Mastercard',amex:'AMEX',applepay:'Apple Pay',googlepay:'Google Pay',klarna:'Klarna',paypal:'PayPal',link:'Link'};
@@ -187,7 +210,7 @@ async function confirmReturn(){
 /* ---------- boot ---------- */
 (async()=>{
  try{P=await READY}catch{}
- loadCart();cartCount();renderPackages();renderQuotes();
+ loadCart();cartCount();catFromHash();renderCats();if($('#shopcats'))showCat();else{renderPackages();renderQuotes()}
  refreshPrices();
  try{const c=await (await fetch('/api/config')).json();mode=c.mode;payReady=mode==='test'||mode==='live'}catch{payReady=false}
  if(mode==='test'){document.body.classList.add('sandbox');$('.notice')?.classList.add('on')}

@@ -9,6 +9,7 @@ Logga in med lösenordet i `ADMIN_PASSWORD`. Där kan du:
 - **Tjänster och priser:** Ändra namn, text, bild och typ (kortbetalning, månadspris eller offert). Priserna anges per valuta, och knappen ”Räkna från EUR” fyller i alla valutor åt dig.
 - **Kampanjer:** Lägg en rea på hela sortimentet, med namn, procent och datum. En röd banderoll visas då på sidan. Här skapar du också rabattkoder, med procent, datum och maxantal användningar.
 - **Rea per tjänst:** Under Tjänster anger du procent och datum. Om både rea och kampanj gäller räknas den största rabatten, och en rabattkod dras utöver det.
+- **Kategorier:** Under varje tjänst anger du vilka kategorier den visas i, till exempel `Sim racing, Graphics`. Skriv ett nytt namn för att skapa en ny kategori. Länka direkt till en kategori med till exempel `/shop.html#sim-racing`.
 - **Undanta från kampanjer:** Slå på reglaget på en tjänst som alltid ska säljas till ordinarie pris. Tjänstens egen rea och rabattkoder gäller ändå.
 - **Priser** kan ha decimaler, till exempel 99,90.
 - **Inställningar:** Ändra e-postadress, sociala länkar, texter och växelkurser.

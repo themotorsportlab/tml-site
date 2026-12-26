@@ -141,6 +141,7 @@ function renderOffers(){
   (open?'<div class="edit">'+
    '<label class="f"><span>Namn</span><input data-k="name" maxlength="60" value="'+esc(o.name)+'"></label>'+
    '<label class="f"><span>Beskrivning</span><textarea data-k="text" maxlength="400" rows="4">'+esc(o.text)+'</textarea></label>'+
+   '<label class="f"><span>Kategorier i butiken (skilj åt med komma, max 5)</span><input data-cats placeholder="t.ex. Sim racing, Graphics" value="'+esc((o.cats||[]).join(', '))+'"></label>'+
    '<label class="f"><span>Typ</span><select data-k="kind">'+Object.entries(KIND).map(([k,v])=>'<option value="'+k+'"'+(o.kind===k?' selected':'')+'>'+v+'</option>').join('')+'</select></label>'+
    (o.kind!=='quote'?'<div class="f"><span>Ordinarie pris'+(o.kind==='monthly'?' per månad (från)':'')+' – inkl. moms, t.ex. 99,90</span><div class="prices">'+data.currencies.map(c=>'<label><span>'+c+'</span><input inputmode="decimal" data-price="'+c+'" value="'+fmt(o.prices?.[c])+'"></label>').join('')+'</div><div class="acts" style="margin-top:10px"><button class="b ghost s" data-act="calc">Räkna från EUR</button></div></div>'+
    '<div class="sub"><strong>Rea på den här tjänsten</strong>'+(o.sale&&o.sale.percent?'<p class="status '+periodStatus(o.sale)[0]+'">'+periodStatus(o.sale)[1]+'</p>':'')+
@@ -161,6 +162,7 @@ $('#addOffer').onclick=()=>{
 $('#offers').addEventListener('input',e=>{
  const card=e.target.closest('[data-i]'),o=data.offers[card.dataset.i];
  if(e.target.dataset.price){const v=parseMoney(e.target.value);e.target.style.color=Number.isNaN(v)?'var(--bad)':'';o.prices[e.target.dataset.price]=Number.isNaN(v)?null:v}
+ else if('cats' in e.target.dataset)o.cats=e.target.value.split(',').map(s=>s.trim()).filter(Boolean)
  else if('full' in e.target.dataset){if(e.target.checked)o.fullPrice=true;else delete o.fullPrice}
  else if(e.target.dataset.sale){o.sale||={percent:0,from:'',until:''};const k=e.target.dataset.sale;if(k==='percent'){const v=e.target.value.replace(/\D/g,'');e.target.value=v;o.sale.percent=v?+v:0}else o.sale[k]=e.target.value;if(!o.sale.percent&&!o.sale.from&&!o.sale.until)delete o.sale}
  else if(e.target.dataset.k==='kind'){o.kind=e.target.value;if(o.kind==='quote')delete o.prices;else if(!o.prices)o.prices=Object.fromEntries(data.currencies.map(c=>[c,null]));render()}

@@ -507,3 +507,21 @@ test('services outside campaigns keep their price, and Stripe charges it', async
   assert.equal(priceFor(pack, 'USD', c).pct, 10);
   assert.throws(() => lineItems({'sim-livery': 1}, 'USD', c));
 });
+
+test('categories: added once to existing services, editable and validated', async () => {
+  const st = memStore();
+  const live = clone(DEFAULT); live.offers[1].cats = ['My own'];
+  await st.setJSON('site', live);
+  let c = await load(st);
+  assert.deepEqual(c.offers.find(o => o.id === 'race-edits').cats, ['Video']);
+  assert.deepEqual(c.offers.find(o => o.id === live.offers[1].id).cats, ['My own']);
+  assert.ok(c.offers.every(o => o.cats?.length));
+  c.offers[0].cats = [];
+  await save(st, c);
+  c = await load(st);
+  assert.deepEqual(c.offers[0].cats, []); // cleared in admin stays cleared
+  c.offers[0].cats = ['Video', 'video ', 'Karting'];
+  assert.equal(validate(c).offers[0].cats.length, 2);
+  c.offers[0].cats = ['x'.repeat(31)]; assert.throws(() => validate(c));
+  c.offers[0].cats = 'Video'; assert.throws(() => validate(c));
+});
