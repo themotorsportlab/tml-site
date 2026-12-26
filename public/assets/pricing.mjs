@@ -18,10 +18,11 @@ export function liveCampaign(content, day = today()) {
   return c && c.active && c.percent > 0 && running(c, day) ? c : null;
 }
 // Discount in percent for one service: the larger of its own sale and the site-wide campaign (they don't stack).
+// Services marked fullPrice are left out of campaigns.
 export function discountFor(offer, content, day = today()) {
   if (!offer || offer.kind === 'quote') return 0;
   const own = offer.sale && offer.sale.percent > 0 && running(offer.sale, day) ? offer.sale.percent : 0;
-  const camp = liveCampaign(content, day)?.percent || 0;
+  const camp = offer.fullPrice ? 0 : liveCampaign(content, day)?.percent || 0;
   return Math.max(own, camp);
 }
 // Price in minor units (cents/öre) before and after discount.

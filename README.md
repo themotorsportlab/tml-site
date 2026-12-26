@@ -9,6 +9,8 @@ Logga in med lösenordet i `ADMIN_PASSWORD`. Där kan du:
 - **Tjänster och priser:** Ändra namn, text, bild och typ (kortbetalning, månadspris eller offert). Priserna anges per valuta, och knappen ”Räkna från EUR” fyller i alla valutor åt dig.
 - **Kampanjer:** Lägg en rea på hela sortimentet, med namn, procent och datum. En röd banderoll visas då på sidan. Här skapar du också rabattkoder, med procent, datum och maxantal användningar.
 - **Rea per tjänst:** Under Tjänster anger du procent och datum. Om både rea och kampanj gäller räknas den största rabatten, och en rabattkod dras utöver det.
+- **Kategorier:** Under varje tjänst anger du vilka kategorier den visas i, till exempel `Sim racing, Graphics`. Skriv ett nytt namn för att skapa en ny kategori. Länka direkt till en kategori med till exempel `/shop.html#sim-racing`.
+- **Undanta från kampanjer:** Slå på reglaget på en tjänst som alltid ska säljas till ordinarie pris. Tjänstens egen rea och rabattkoder gäller ändå.
 - **Priser** kan ha decimaler, till exempel 99,90.
 - **Inställningar:** Ändra e-postadress, sociala länkar, texter och växelkurser.
 
@@ -41,5 +43,6 @@ Testkort: `4242 4242 4242 4242`. Kort som nekas: `4000 0000 0000 0002`.
 - **Liveläge:** Byt till live-nycklar, skapa en ny webhook i live-läge och sätt `STRIPE_MODE=live`.
 
 ## För utvecklare
-`npm test` kör testerna. Innehållet sparas i Netlify Blobs, med `public/content.json` som startinnehåll.
+`npm test` kör testerna. Innehållet sparas i Netlify Blobs, med `public/content.json` som startinnehåll. Ändringar i `content.json` når därför inte den publicerade sidan.
+Nya tjänster och frågor som ska läggas till via en deploy skrivs som en ny omgång i `netlify/lib/additions.mjs`. Varje omgång läggs in en gång och skriver aldrig över det som sparats i admin.
 Serverkoden ligger i `netlify/lib/`, och funktionerna i `netlify/functions/` är tunna skal runt den.

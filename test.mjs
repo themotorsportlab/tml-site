@@ -5,6 +5,7 @@ import {validate, save, load, DEFAULT} from './netlify/lib/content.mjs';
 import {subscribe, sendNews, subscribers} from './netlify/lib/news.mjs';
 import {filmPage, sitemap} from './netlify/lib/seo.mjs';
 import {readFileSync} from 'node:fs';
+import {BATCHES} from './netlify/lib/additions.mjs';
 import {admin, media} from './netlify/lib/admin.mjs';
 import {issue, verify} from './netlify/lib/auth.mjs';
 
@@ -404,7 +405,7 @@ test('saved content without the new lists gets the default FAQ', async () => {
   const st = memStore(); const old = clone(DEFAULT); delete old.faq; delete old.partners;
   await st.setJSON('site', old);
   const c = await load(st);
-  assert.equal(c.faq.length, DEFAULT.faq.length); assert.deepEqual(c.partners, []);
+  assert.equal(c.faq.length, DEFAULT.faq.length + BATCHES[0].faq.length); assert.deepEqual(c.partners, []);
 });
 
 test('newsletter: double opt-in, confirm, unsubscribe, batch send with unsubscribe link', async () => {
@@ -473,4 +474,54 @@ test('admin: one-time email link to the studio inbox signs in once; passkey rout
   const o = await admin(post('/api/admin/pk-options', {}), d);
   assert.equal(o.status, 200); assert.ok((await o.json()).options.challenge);
   assert.equal((await admin(post('/api/admin/pk-login', {cid: 'x', response: {}}), d)).status, 401);
+});
+
+test('deployed additions reach saved content once, and stay removed or edited when the owner changes them', async () => {
+  const st = memStore();
+  const live = {...clone(DEFAULT), rev: 11};
+  live.offers[0].prices.USD = 130;
+  await st.setJSON('site', live);
+  let c = await load(st);
+  assert.deepEqual(c.offers.slice(0, 4).map(o => o.id), ['race-edits', 'sim-highlight', 'sim-livery', 'karting-clip']);
+  assert.equal(c.offers[0].prices.USD, 130);
+  assert.equal(c.offers.length, DEFAULT.offers.length + BATCHES[0].offers.length);
+  assert.doesNotThrow(() => validate(c));
+  // remove one and edit another, as the admin does
+  c.offers = c.offers.filter(o => o.id !== 'hero-card');
+  c.offers.find(o => o.id === 'clip-pack').prices.USD = 199;
+  await save(st, c);
+  c = await load(st);
+  assert.equal(c.offers.some(o => o.id === 'hero-card'), false);
+  assert.equal(c.offers.find(o => o.id === 'clip-pack').prices.USD, 199);
+  assert.equal(c.offers.find(o => o.id === 'clip-pack').fullPrice, true);
+});
+
+test('services outside campaigns keep their price, and Stripe charges it', async () => {
+  const c = clone(await load(memStore()));
+  c.campaign = {active: true, name: 'Sale', percent: 40, from: '', until: ''};
+  const pack = c.offers.find(o => o.id === 'clip-pack');
+  assert.deepEqual(priceFor(pack, 'USD', c), {was: 16900, now: 16900, pct: 0});
+  assert.equal(lineItems({'clip-pack': 1}, 'USD', c)[0].price_data.unit_amount, 16900);
+  assert.equal(priceFor(c.offers[0], 'USD', c).pct, 40);
+  pack.sale = {percent: 10, from: '', until: ''};
+  assert.equal(priceFor(pack, 'USD', c).pct, 10);
+  assert.throws(() => lineItems({cutdowns: 1}, 'USD', c));
+});
+
+test('categories: added once to existing services, editable and validated', async () => {
+  const st = memStore();
+  const live = clone(DEFAULT); live.offers[1].cats = ['My own'];
+  await st.setJSON('site', live);
+  let c = await load(st);
+  assert.deepEqual(c.offers.find(o => o.id === 'race-edits').cats, ['Video']);
+  assert.deepEqual(c.offers.find(o => o.id === live.offers[1].id).cats, ['My own']);
+  assert.ok(c.offers.every(o => o.cats?.length));
+  c.offers[0].cats = [];
+  await save(st, c);
+  c = await load(st);
+  assert.deepEqual(c.offers[0].cats, []); // cleared in admin stays cleared
+  c.offers[0].cats = ['Video', 'video ', 'Karting'];
+  assert.equal(validate(c).offers[0].cats.length, 2);
+  c.offers[0].cats = ['x'.repeat(31)]; assert.throws(() => validate(c));
+  c.offers[0].cats = 'Video'; assert.throws(() => validate(c));
 });

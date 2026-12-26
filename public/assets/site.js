@@ -45,7 +45,7 @@ const money=(n,c=currency)=>{const f=Math.abs(n*100-Math.round(n)*100)>.5;return
 function promo(c){
  const k=PR.liveCampaign(c);if(!k||!head)return;
  const until=k.until?' · until '+new Date(k.until+'T12:00').toLocaleDateString('en-GB',{day:'numeric',month:'short'}):'';
- head.insertAdjacentHTML('afterbegin','<a class="promo" href="/shop.html"><b>'+esc(k.name||'Sale')+'</b> '+k.percent+'% off all studio packages'+esc(until)+' <span>Shop now →</span></a>');
+ head.insertAdjacentHTML('afterbegin','<a class="promo" href="/shop.html"><b>'+esc(k.name||'Sale')+'</b> '+k.percent+'% off '+(c.offers.some(o=>o.kind!=='quote'&&o.fullPrice)?'selected':'all')+' studio packages'+esc(until)+' <span>Shop now →</span></a>');
  document.body.classList.add('has-promo');
 }
 function setCurrency(c){currency=c;store.set('tml-currency',c);$$('select[data-currency]').forEach(s=>s.value=c);document.dispatchEvent(new Event('currency'))}
