@@ -11,7 +11,7 @@
   status = 301
 [[redirects]]
   from = "/films"
-  to = "/films.html"
+  to = "/insights.html"
   status = 301
 [[redirects]]
   from = "/contact"
@@ -51,3 +51,40 @@
   from = "/admin"
   to = "/admin.html"
   status = 301
+[[redirects]]
+  from = "/films.html"
+  to = "/insights.html"
+  status = 301
+[[redirects]]
+  from = "/media"
+  to = "/media.html"
+  status = 301
+[[redirects]]
+  from = "/commercial"
+  to = "/commercial.html"
+  status = 301
+[[redirects]]
+  from = "/operations"
+  to = "/operations.html"
+  status = 301
+[[redirects]]
+  from = "/work"
+  to = "/work.html"
+  status = 301
+[[redirects]]
+  from = "/insights"
+  to = "/insights.html"
+  status = 301
+[[redirects]]
+  from = "/about"
+  to = "/about.html"
+  status = 301
+
+[[headers]]
+  for = "/assets/fonts/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+[[headers]]
+  for = "/assets/img/*"
+  [headers.values]
+    Cache-Control = "public, max-age=604800"

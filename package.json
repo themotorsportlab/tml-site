@@ -6,6 +6,8 @@
     "node": ">=22"
   },
   "scripts": {
+    "build": "node site/build.mjs",
+    "dev": "node site/dev.mjs",
     "test": "node --test test.mjs"
   },
   "dependencies": {

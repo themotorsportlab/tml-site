@@ -5,6 +5,9 @@ import {validate, save, load, DEFAULT} from './netlify/lib/content.mjs';
 import {subscribe, sendNews, subscribers} from './netlify/lib/news.mjs';
 import {filmPage, sitemap} from './netlify/lib/seo.mjs';
 import {readFileSync} from 'node:fs';
+import {enquiry} from './netlify/lib/enquiry.mjs';
+import {DIVISIONS, STATUS} from './site/data.mjs';
+import {existsSync, readdirSync} from 'node:fs';
 import {BATCHES} from './netlify/lib/additions.mjs';
 import {admin, media} from './netlify/lib/admin.mjs';
 import {issue, verify} from './netlify/lib/auth.mjs';
@@ -496,6 +499,16 @@ test('deployed additions reach saved content once, and stay removed or edited wh
   assert.equal(c.offers.find(o => o.id === 'clip-pack').fullPrice, true);
 });
 
+test('additions do not duplicate a service the owner already added by hand', async () => {
+  const st = memStore();
+  const live = {...clone(DEFAULT), rev: 12};
+  live.offers.push({...clone(live.offers[0]), id: 'service-abc', name: 'iRacing Livery'});
+  await st.setJSON('site', live);
+  const c = await load(st), mine = c.offers.filter(o => /iracing livery/i.test(o.name));
+  assert.deepEqual(mine.map(o => o.id), ['service-abc']);
+  assert.deepEqual(mine[0].cats, ['Sim racing', 'Graphics']);
+});
+
 test('services outside campaigns keep their price, and Stripe charges it', async () => {
   const c = clone(await load(memStore()));
   c.campaign = {active: true, name: 'Sale', percent: 40, from: '', until: ''};
@@ -524,4 +537,40 @@ test('categories: added once to existing services, editable and validated', asyn
   assert.equal(validate(c).offers[0].cats.length, 2);
   c.offers[0].cats = ['x'.repeat(31)]; assert.throws(() => validate(c));
   c.offers[0].cats = 'Video'; assert.throws(() => validate(c));
+});
+
+test('enquiry: validated, stored, mailed, listed in the admin and deletable', async () => {
+  const sent = [], s = {...stores(), enquiries: listStore()};
+  const d = {env: {...env, SMTP_USER: 'studio@x.se', SMTP_PASS: 'x'}, stores: s, ip: '7.7.7.7', transport: {sendMail: async m => { sent.push(m); }}};
+  const good = {name: 'Ann\r\nBcc: x@y.zz', company: 'Team', email: 'ann@team.example', services: ['Media Production', 'Free cars'], budget: 'lots', description: 'Two race weekends\nin May, buy at http://spam.example'};
+  const res = await enquiry(post('/api/enquiry', good), d), j = await res.json();
+  assert.equal(res.status, 200); assert.equal(j.mailed, true); assert.match(j.ref, /^E-\d{6}-[A-Z0-9]{5}$/);
+  assert.equal(sent.length, 2); assert.equal(sent[0].to, 'info@themotorsportlab.com'); assert.equal(sent[0].replyTo, 'ann@team.example');
+  assert.ok(!/[\r\n]/.test(sent[0].subject)); assert.ok(sent[0].text.includes('Two race weekends\nin May'));
+  assert.equal(sent[1].to, 'ann@team.example'); assert.ok(!sent[1].text.includes('spam.example'));
+  for (const bad of [{services: []}, {name: ' '}, {email: 'nope'}, {email: 'a@b.se,c@d.se'}, {description: 'short'}]) assert.equal((await enquiry(post('/api/enquiry', {...good, ...bad}), {...d, ip: '8.8.8.8'})).status, 400);
+  assert.equal((await enquiry(post('/api/enquiry', good, {origin: 'https://evil.example'}), d)).status, 403);
+  await enquiry(post('/api/enquiry', {...good, website: 'x'}), d); assert.equal(sent.length, 2);
+  // mail down: still stored and confirmed
+  const down = await (await enquiry(post('/api/enquiry', good), {...d, transport: {sendMail: async () => { throw Error('down'); }}})).json();
+  assert.equal(down.ok, true); assert.equal(down.mailed, false);
+  assert.equal((await admin(post('/api/admin/enquiries', {}), d)).status, 401);
+  const cookie = issue(env).split(';')[0], ask = (a, b) => admin(post('/api/admin/' + a, b, {cookie}), d);
+  const list = (await (await ask('enquiries', {})).json()).list;
+  assert.equal(list.length, 2); assert.deepEqual(list[0].services, ['Media Production']); assert.equal(list[0].budget, 'Not decided yet');
+  assert.equal((await ask('enquiry-delete', {key: 'nope'})).status, 400);
+  assert.equal((await ask('enquiry-delete', {key: list[0].key})).status, 200);
+  assert.equal((await (await ask('enquiries', {})).json()).list.length, 1);
+  for (let i = 0; i < 8; i++) await enquiry(post('/api/enquiry', good), d);
+  assert.equal((await enquiry(post('/api/enquiry', good), d)).status, 429);
+});
+
+test('pages: internal links resolve, every division has a page, and all services have a known status', () => {
+  for (const x of DIVISIONS) { assert.ok(existsSync(`public/${x.id}.html`)); for (const s of x.services) assert.ok(STATUS[s[2]], s[0]); }
+  for (const f of readdirSync('public').filter(f => f.endsWith('.html') && f !== 'admin.html')) {
+    const h = readFileSync('public/' + f, 'utf8');
+    assert.equal(h.match(/<h1/g)?.length, 1, f);
+    for (const [, u] of h.matchAll(/(?:href|src)="(\/[^"#?]*)/g)) assert.ok(u === '/' || existsSync('public' + u), f + ' -> ' + u);
+    for (const [, id] of h.matchAll(/href="#([\w-]+)"/g)) assert.ok(h.includes(`id="${id}"`), f + ' #' + id);
+  }
 });

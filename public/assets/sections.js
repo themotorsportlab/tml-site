@@ -37,15 +37,15 @@ READY.then(c=>{
    if(k.before&&k.after)media='<div class="ba" style="--x:50%"><img src="'+esc(k.after)+'" alt="After" loading="lazy"><div class="bb"><img src="'+esc(k.before)+'" alt="Before" loading="lazy"></div><span class="tagb">Before</span><span class="taga">After</span><input type="range" min="0" max="100" value="50" aria-label="Compare before and after"></div>';
    else if(k.yt)media='<button class="cvid'+(k.short?' short':'')+'" data-yt="'+esc(k.yt)+'" data-short="'+(k.short?1:0)+'" data-title="'+esc(k.title)+'"><img src="https://i.ytimg.com/vi/'+esc(k.yt)+'/hqdefault.jpg" alt="" loading="lazy"><span class="pl"></span></button>';
    else if(k.after||k.before)media='<div class="ba"><img src="'+esc(k.after||k.before)+'" alt="" loading="lazy"></div>';
-   return '<article class="case rv" style="--d:'+(i%2*.1)+'s">'+media+'<div class="ctext"><span class="label"><b>'+esc(k.service||'Studio')+'</b>'+(k.client?' · '+esc(k.client):'')+'</span><h3>'+esc(k.title)+'</h3>'+(k.text?'<p>'+esc(k.text)+'</p>':'')+(k.yt&&k.before&&k.after?'<button class="btn ghost s" data-yt="'+esc(k.yt)+'" data-short="'+(k.short?1:0)+'" data-title="'+esc(k.title)+'">▶ Watch the film</button>':'')+(k.url?'<a class="more"'+ext(k.url)+'>See more ↗</a>':'')+'</div></article>';
-  }).join('')+(cases.length>max?'<div class="rv" style="margin-top:10px"><a class="btn ghost" href="/shop.html#work">More work <span class="arr">→</span></a></div>':'');
+   return '<article class="case rv" style="--d:'+(i%2*.1)+'s">'+media+'<div class="ctext"><span class="label"><b>'+esc(k.service||'Commissioned work')+'</b>'+(k.client?' · '+esc(k.client):'')+'</span><h3>'+esc(k.title)+'</h3>'+(k.text?'<p>'+esc(k.text)+'</p>':'')+(k.yt&&k.before&&k.after?'<button class="btn ghost s" data-yt="'+esc(k.yt)+'" data-short="'+(k.short?1:0)+'" data-title="'+esc(k.title)+'">▶ Watch the film</button>':'')+(k.url?'<a class="more"'+ext(k.url)+'>See more ↗</a>':'')+'</div></article>';
+  }).join('')+(cases.length>max?'<div class="rv" style="margin-top:10px"><a class="btn ghost" href="/work.html#work">More work <span class="arr">→</span></a></div>':'');
   showSec('work',true);
   $$('.ba input',cbox).forEach(r=>r.oninput=()=>r.parentNode.style.setProperty('--x',r.value+'%'));
  }
  document.addEventListener('click',e=>{
   const b=e.target.closest('[data-yt]');if(!b)return;
   const id=b.dataset.yt;
-  if(!films.find(f=>f.id==='case-'+id))films.push({id:'case-'+id,yt:id,short:b.dataset.short==='1',title:b.dataset.title,cat:'Studio work'});
+  if(!films.find(f=>f.id==='case-'+id))films.push({id:'case-'+id,yt:id,short:b.dataset.short==='1',title:b.dataset.title,cat:'Our work'});
   openFilm('case-'+id);
  });
 

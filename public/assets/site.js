@@ -4,7 +4,7 @@ const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
 
 /* ---------- content (edited in /admin) ---------- */
-let C=null,films=[],offers=[],EMAIL='motorsportlab@hotmail.com',PR=null;
+let C=null,films=[],offers=[],EMAIL='info@themotorsportlab.com',PR=null;
 const READY=Promise.all([fetch('/api/content').then(r=>{if(!r.ok)throw 0;return r.json()}).catch(()=>fetch('/content.json').then(r=>r.json())),import('/assets/pricing.mjs')]).then(([c,pr])=>{
  C=c;PR=pr;offers=c.offers;films=c.films.filter(f=>f.yt);EMAIL=c.settings.email;
  promo(c);
@@ -12,7 +12,10 @@ const READY=Promise.all([fetch('/api/content').then(r=>{if(!r.ok)throw 0;return 
  $$('[data-set=youtube]').forEach(a=>{a.href=c.settings.youtube;a.hidden=!c.settings.youtube});
  $$('[data-set=tiktok]').forEach(a=>{a.href=c.settings.tiktok;a.hidden=!c.settings.tiktok});
  ['instagram','facebook'].forEach(k=>$$('[data-set='+k+']').forEach(a=>{a.href=c.settings[k]||'';a.hidden=!c.settings[k]}));
- $$('[data-set=heroText]').forEach(el=>el.textContent=c.settings.heroText);
+ // The page keeps its own text until these fields have been rewritten in /admin.
+ const own=(k,old)=>{const t=(c.settings[k]||'').trim();if(t&&t!==old)$$('[data-set='+k+']').forEach(el=>el.textContent=t)};
+ own('heroText','Independent racing films and technical explainers, plus a creative studio for drivers and teams.');
+ own('studioText','Video, graphics and sponsor materials for drivers and teams. Fixed-price packages you can book today.');
  const st=c.settings,name=st.legalName||'The Motorsport Lab';
  $$('[data-set=legalName]').forEach(el=>el.textContent=name);
  $$('[data-set=orgLine]').forEach(el=>el.textContent=st.orgNumber?' · Org. no '+st.orgNumber:'');
@@ -20,7 +23,6 @@ const READY=Promise.all([fetch('/api/content').then(r=>{if(!r.ok)throw 0;return 
  $$('[data-set=addressText]').forEach(el=>el.innerHTML=st.address?esc(st.address).replace(/\n/g,', ')+'<br>':'');
  $$('[data-set=addressInline]').forEach(el=>el.textContent=st.address?st.address.replace(/\n/g,', ')+', ':'');
  $$('[data-set=phoneText]').forEach(el=>el.innerHTML=st.phone?'<br>Phone: '+esc(st.phone):'');
- $$('[data-set=studioText]').forEach(el=>el.textContent=c.settings.studioText);
  return c;
 });
 
@@ -45,7 +47,7 @@ const money=(n,c=currency)=>{const f=Math.abs(n*100-Math.round(n)*100)>.5;return
 function promo(c){
  const k=PR.liveCampaign(c);if(!k||!head)return;
  const until=k.until?' · until '+new Date(k.until+'T12:00').toLocaleDateString('en-GB',{day:'numeric',month:'short'}):'';
- head.insertAdjacentHTML('afterbegin','<a class="promo" href="/shop.html"><b>'+esc(k.name||'Sale')+'</b> '+k.percent+'% off '+(c.offers.some(o=>o.kind!=='quote'&&o.fullPrice)?'selected':'all')+' studio packages'+esc(until)+' <span>Shop now →</span></a>');
+ head.insertAdjacentHTML('afterbegin','<a class="promo" href="/shop.html"><b>'+esc(k.name||'Sale')+'</b> '+k.percent+'% off '+(c.offers.some(o=>o.kind!=='quote'&&o.fullPrice)?'selected':'all')+' packages'+esc(until)+' <span>Shop now →</span></a>');
  document.body.classList.add('has-promo');
 }
 function setCurrency(c){currency=c;store.set('tml-currency',c);$$('select[data-currency]').forEach(s=>s.value=c);document.dispatchEvent(new Event('currency'))}
@@ -58,6 +60,7 @@ READY.then(c=>{
 const CART='tml-cart-v3';
 function cartCount(bump){
  const n=Object.values(store.get(CART,{})).reduce((a,b)=>a+(+b||0),0);
+ document.body.classList.toggle('has-cart',n>0);
  $$('.cartbtn .n').forEach(el=>{el.textContent=n;if(bump){el.classList.remove('bump');void el.offsetWidth;el.classList.add('bump')}});
 }
 
@@ -69,28 +72,26 @@ function onScroll(){
  bar?.style.setProperty('--p',h>0?y/h:0);
 }
 addEventListener('scroll',onScroll,{passive:true});onScroll();
-$('.menubtn')?.addEventListener('click',()=>{const o=head.classList.toggle('open');$('.menubtn').setAttribute('aria-expanded',o)});
-$$('nav.links a').forEach(a=>a.addEventListener('click',()=>head.classList.remove('open')));
+$('.menubtn')?.addEventListener('click',()=>{const o=head.classList.toggle('open');$('.menubtn').setAttribute('aria-expanded',o);document.body.classList.toggle('lock',o)});
+const shut=()=>{head?.classList.remove('open');document.body.classList.remove('lock');$('.menubtn')?.setAttribute('aria-expanded',false)};
+$$('nav.links a').forEach(a=>a.addEventListener('click',shut));
+matchMedia('(min-width:1121px)').addEventListener('change',shut);
 $$('.cartbtn').forEach(b=>b.addEventListener('click',()=>{if(window.openCart)openCart();else location.href='/shop.html#cart'}));
 
 /* ---------- reveal on scroll ---------- */
 const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{rootMargin:'0px 0px -8% 0px'});
-function reveal(root=document){$$('.rv,.mask,.process>div',root).forEach(el=>io.observe(el))}
-
-/* ---------- counters ---------- */
-function count(el){
- const to=+el.dataset.count,suffix=el.dataset.suffix||'',t0=performance.now(),dur=1600;
- if(reduce){el.textContent=to+suffix;return}
- (function step(t){const k=Math.min(1,(t-t0)/dur),e=1-Math.pow(1-k,4);el.textContent=Math.round(to*e)+suffix;if(k<1)requestAnimationFrame(step)})(t0);
-}
-const cio=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){count(e.target);cio.unobserve(e.target)}}),{threshold:.6});
+function reveal(root=document){$$('.rv:not(.in)',root).forEach(el=>io.observe(el))}
 
 /* ---------- film cards + YouTube player ---------- */
 const poster=f=>f.cover||'https://i.ytimg.com/vi/'+f.yt+'/'+(f.short?'oardefault':'hqdefault')+'.jpg';
-function coverFail(img){if(img.dataset.fb!=='1'&&img.src.includes('oardefault')){img.dataset.fb='1';img.src=img.src.replace('oardefault','hqdefault')}else img.remove()}
+function coverFail(img){if(img.dataset.fb!=='1'&&/oardefault|maxresdefault/.test(img.src)){img.dataset.fb='1';img.src=img.src.replace(/oardefault|maxresdefault/,'hqdefault')}else img.remove()}
 function filmCard(f,i=0){
  return '<a class="card rv" style="--d:'+(i%3*.08)+'s" href="/film/'+esc(f.id)+'" data-film="'+esc(f.id)+'"><span class="still'+(f.short?' short':'')+'"><span class="fb">TML/</span><img loading="lazy" src="'+esc(poster(f))+'" alt="" onerror="coverFail(this)"><span class="pl"></span>'+(f.time?'<em class="t">'+esc(f.time)+'</em>':'')+'</span><span class="sweep"></span><b>'+esc(f.cat)+'</b><strong>'+esc(f.title)+'</strong></a>';
 }
+// Our own productions, longest first (used on Home and Our Work)
+const secs=f=>(f.time||'').split(':').reduce((a,v)=>a*60+(+v||0),0);
+const selectedWork=n=>[...films].sort((a,b)=>secs(b)-secs(a)).slice(0,n);
+function workCard(f,i){return filmCard(f,i).replace('hqdefault.jpg','maxresdefault.jpg').replace('</strong></a>','</strong><span class="kind">Independent editorial, produced by TML<span class="slash">/</span> Media</span></a>')}
 let lastFocus;
 function openFilm(id,push=true){
  const f=films.find(x=>x.id===id),p=$('.player');if(!f||!p)return;
@@ -124,6 +125,7 @@ const credits=$('#credits');
 $$('[data-credits]').forEach(b=>b.onclick=()=>credits.showModal());
 credits?.querySelector('.x').addEventListener('click',()=>credits.close());
 
-addEventListener('keydown',e=>{if(e.key==='Escape'){head?.classList.remove('open');closeFilm()}});
+addEventListener('keydown',e=>{if(e.key==='Escape'){if(head?.classList.contains('open')){shut();$('.menubtn').focus()}closeFilm()}});
 cartCount();
-requestAnimationFrame(()=>{reveal();$$('[data-count]').forEach(el=>cio.observe(el))});
+$$('.yr').forEach(el=>el.textContent=new Date().getFullYear());
+requestAnimationFrame(()=>reveal());

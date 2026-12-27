@@ -55,6 +55,7 @@ $$('.tabs button').forEach(b=>b.onclick=()=>{
  $$('.tabs button').forEach(x=>x.removeAttribute('aria-current'));b.setAttribute('aria-current','page');
  $$('.tab').forEach(t=>t.hidden=t.id!=='t-'+b.dataset.tab);openId=null;render();scrollTo(0,0);
  if(b.dataset.tab==='stats')loadStats();
+ if(b.dataset.tab==='enq')loadEnquiries();
 });
 
 /* ---------- helpers ---------- */
@@ -261,13 +262,13 @@ function dayChart(days){
  const W=640,H=180,P={l:30,r:6,t:8,b:22},n=days.length,mx=Math.max(1,...days.map(d=>d.visitors));
  const nice=mx<=5?5:Math.ceil(mx/(10**Math.floor(Math.log10(mx))))*10**Math.floor(Math.log10(mx));
  const bw=(W-P.l-P.r)/n,y=v=>P.t+(H-P.t-P.b)*(1-v/nice);
- let g='';for(const v of [0,nice/2,nice])g+='<line x1="'+P.l+'" x2="'+(W-P.r)+'" y1="'+y(v)+'" y2="'+y(v)+'" stroke="rgba(243,237,227,.08)"/><text x="'+(P.l-6)+'" y="'+(y(v)+4)+'" text-anchor="end" font-size="10" fill="#9d978d">'+nf(Math.round(v))+'</text>';
+ let g='';for(const v of [0,nice/2,nice])g+='<line x1="'+P.l+'" x2="'+(W-P.r)+'" y1="'+y(v)+'" y2="'+y(v)+'" stroke="rgba(255,241,222,.08)"/><text x="'+(P.l-6)+'" y="'+(y(v)+4)+'" text-anchor="end" font-size="10" fill="#b8ab9c">'+nf(Math.round(v))+'</text>';
  const step=Math.ceil(n/6);let bars='',hits='',lab='';
  days.forEach((d,i)=>{const x=P.l+i*bw,w=Math.max(1,bw-2),h=H-P.b-y(d.visitors);
-  if(d.visitors)bars+='<path d="M'+(x+1)+','+(H-P.b)+'v'+(-Math.max(0,h-Math.min(4,w/2)))+'q0,-'+Math.min(4,w/2)+' '+Math.min(4,w/2)+',-'+Math.min(4,w/2)+'h'+Math.max(0,w-2*Math.min(4,w/2))+'q'+Math.min(4,w/2)+',0 '+Math.min(4,w/2)+','+Math.min(4,w/2)+'v'+Math.max(0,h-Math.min(4,w/2))+'z" fill="#ff6a2b"/>';
-  if(d.orders)bars+='<circle cx="'+(x+bw/2)+'" cy="'+(y(d.visitors)-8)+'" r="3.5" fill="#4ade80" stroke="#141416" stroke-width="2"/>';
+  if(d.visitors)bars+='<path d="M'+(x+1)+','+(H-P.b)+'v'+(-Math.max(0,h-Math.min(4,w/2)))+'q0,-'+Math.min(4,w/2)+' '+Math.min(4,w/2)+',-'+Math.min(4,w/2)+'h'+Math.max(0,w-2*Math.min(4,w/2))+'q'+Math.min(4,w/2)+',0 '+Math.min(4,w/2)+','+Math.min(4,w/2)+'v'+Math.max(0,h-Math.min(4,w/2))+'z" fill="#ff925e"/>';
+  if(d.orders)bars+='<circle cx="'+(x+bw/2)+'" cy="'+(y(d.visitors)-8)+'" r="3.5" fill="#4ade80" stroke="#1f191a" stroke-width="2"/>';
   hits+='<rect x="'+x+'" y="'+P.t+'" width="'+bw+'" height="'+(H-P.t-P.b)+'" fill="transparent" data-i="'+i+'"/>';
-  if(i%step===0||i===n-1)lab+='<text x="'+(x+bw/2)+'" y="'+(H-6)+'" text-anchor="middle" font-size="10" fill="#9d978d">'+d.day.slice(5).replace('-','/')+'</text>';
+  if(i%step===0||i===n-1)lab+='<text x="'+(x+bw/2)+'" y="'+(H-6)+'" text-anchor="middle" font-size="10" fill="#b8ab9c">'+d.day.slice(5).replace('-','/')+'</text>';
  });
  return '<div class="chart"><svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Besökare per dag">'+g+bars+lab+hits+'</svg><div class="tip"></div></div>';
 }
@@ -288,10 +289,10 @@ async function loadStats(){
    '<div class="kpi"><span>Nyhetsbrev</span><b>'+nf(s.events.subscribe||0)+'</b><small>nya anmälningar</small></div>'+
    '<div class="kpi"><span>Offertförfrågningar</span><b>'+nf(s.events.quote+s.events.contact)+'</b><small>från butik och kontakt</small></div>'+
   '</div>'+
-  (statDays>1?'<div class="panel"><h3>Besökare per dag <small><span style="color:#ff6a2b">■</span> besökare &nbsp;<span style="color:#4ade80">●</span> dag med köp</small></h3>'+dayChart(s.days)+'</div>':'')+
+  (statDays>1?'<div class="panel"><h3>Besökare per dag <small><span style="color:#ff925e">■</span> besökare &nbsp;<span style="color:#4ade80">●</span> dag med köp</small></h3>'+dayChart(s.days)+'</div>':'')+
   '<div class="panel funnel"><h3>Köptratt <small>unika besökare</small></h3>'+barList(fun,{label:k=>k,max:4})+'</div>'+
   '<div class="grid2">'+
-   '<div class="panel"><h3>Populära sidor</h3>'+barList(s.pages,{label:p=>({'/':'Startsidan','/index.html':'Startsidan','/shop':'Butiken','/shop.html':'Butiken','/films':'Filmer','/films.html':'Filmer','/contact':'Kontakt','/contact.html':'Kontakt'})[p]||p})+'</div>'+
+   '<div class="panel"><h3>Populära sidor</h3>'+barList(s.pages,{label:p=>({'/':'Startsidan','/index.html':'Startsidan','/shop':'Butiken','/shop.html':'Butiken','/films':'Filmer','/films.html':'Filmer','/insights.html':'Insights','/media.html':'Media','/commercial.html':'Commercial','/operations.html':'Operations','/work.html':'Our Work','/about.html':'About','/contact':'Kontakt','/contact.html':'Kontakt'})[p]||p})+'</div>'+
    '<div class="panel"><h3>Varifrån de kommer</h3>'+barList(s.refs,{label:r=>r==='(direct)'?'Direkt / okänt':r})+'</div>'+
    '<div class="panel"><h3>Länder</h3>'+barList(s.countries,{label:c=>flag(c)+' '+country(c)})+'</div>'+
    '<div class="panel"><h3>Enheter</h3>'+barList({'Mobil':s.devices.mobile||0,'Dator':s.devices.desktop||0},{gray:true})+'</div>'+
@@ -453,3 +454,14 @@ function render(){renderFilms();renderOffers();renderPromo();renderSettings();if
 
 /* ---------- boot ---------- */
 start().catch(err=>{showLogin();if(!/Logga in/.test(err.message))$('.err').textContent=err.message});
+
+/* ---------- enquiries ---------- */
+async function loadEnquiries(){
+ const box=$('#enqlist');box.innerHTML='<p class="hint">Laddar…</p>';
+ let list;try{list=(await api('enquiries')).list}catch(err){box.innerHTML='<p class="hint" style="color:var(--bad)">'+esc(err.message)+'</p>';return}
+ box.innerHTML=list.length?list.map(q=>'<div class="panel"><h3>'+esc(q.company||q.name)+' <small>'+esc(new Date(q.at).toLocaleString('sv-SE',{dateStyle:'medium',timeStyle:'short'}))+' · '+esc(q.ref)+'</small></h3>'+
+  '<p>'+[['Namn',q.name],['E-post',q.email],['Tjänster',q.services.join(', ')],['Event',q.event],['Plats',q.location],['Datum',q.date],['Budget',q.budget]].filter(x=>x[1]).map(x=>'<b>'+x[0]+':</b> '+esc(x[1])).join('<br>')+'</p>'+
+  '<p style="white-space:pre-wrap;margin:14px 0">'+esc(q.description)+'</p>'+
+  '<p><a class="b primary s" href="mailto:'+esc(encodeURIComponent(q.email).replace('%40','@'))+'?subject='+esc(encodeURIComponent('Re: '+q.ref+' – The Motorsport Lab'))+'">Svara</a> <button class="b ghost s" data-del="'+esc(q.key)+'">Ta bort</button></p></div>').join(''):'<p class="hint">Inga förfrågningar än. De visas här och mejlas till dig när någon skickar formuläret.</p>';
+ $$('[data-del]',box).forEach(b=>b.onclick=async()=>{if(!confirm('Ta bort förfrågan? Det går inte att ångra.'))return;try{await api('enquiry-delete',{key:b.dataset.del});loadEnquiries()}catch(err){toast(err.message,true)}});
+}
