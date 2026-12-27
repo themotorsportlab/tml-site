@@ -56,6 +56,7 @@ $$('.tabs button').forEach(b=>b.onclick=()=>{
  $$('.tab').forEach(t=>t.hidden=t.id!=='t-'+b.dataset.tab);openId=null;render();scrollTo(0,0);
  if(b.dataset.tab==='stats')loadStats();
  if(b.dataset.tab==='enq')loadEnquiries();
+ if(b.dataset.tab==='book')loadBookings();
 });
 
 /* ---------- helpers ---------- */
@@ -262,13 +263,13 @@ function dayChart(days){
  const W=640,H=180,P={l:30,r:6,t:8,b:22},n=days.length,mx=Math.max(1,...days.map(d=>d.visitors));
  const nice=mx<=5?5:Math.ceil(mx/(10**Math.floor(Math.log10(mx))))*10**Math.floor(Math.log10(mx));
  const bw=(W-P.l-P.r)/n,y=v=>P.t+(H-P.t-P.b)*(1-v/nice);
- let g='';for(const v of [0,nice/2,nice])g+='<line x1="'+P.l+'" x2="'+(W-P.r)+'" y1="'+y(v)+'" y2="'+y(v)+'" stroke="rgba(255,241,222,.08)"/><text x="'+(P.l-6)+'" y="'+(y(v)+4)+'" text-anchor="end" font-size="10" fill="#b8ab9c">'+nf(Math.round(v))+'</text>';
+ let g='';for(const v of [0,nice/2,nice])g+='<line x1="'+P.l+'" x2="'+(W-P.r)+'" y1="'+y(v)+'" y2="'+y(v)+'" stroke="rgba(244,245,242,.08)"/><text x="'+(P.l-6)+'" y="'+(y(v)+4)+'" text-anchor="end" font-size="10" fill="#b1b4bb">'+nf(Math.round(v))+'</text>';
  const step=Math.ceil(n/6);let bars='',hits='',lab='';
  days.forEach((d,i)=>{const x=P.l+i*bw,w=Math.max(1,bw-2),h=H-P.b-y(d.visitors);
-  if(d.visitors)bars+='<path d="M'+(x+1)+','+(H-P.b)+'v'+(-Math.max(0,h-Math.min(4,w/2)))+'q0,-'+Math.min(4,w/2)+' '+Math.min(4,w/2)+',-'+Math.min(4,w/2)+'h'+Math.max(0,w-2*Math.min(4,w/2))+'q'+Math.min(4,w/2)+',0 '+Math.min(4,w/2)+','+Math.min(4,w/2)+'v'+Math.max(0,h-Math.min(4,w/2))+'z" fill="#ff925e"/>';
+  if(d.visitors)bars+='<path d="M'+(x+1)+','+(H-P.b)+'v'+(-Math.max(0,h-Math.min(4,w/2)))+'q0,-'+Math.min(4,w/2)+' '+Math.min(4,w/2)+',-'+Math.min(4,w/2)+'h'+Math.max(0,w-2*Math.min(4,w/2))+'q'+Math.min(4,w/2)+',0 '+Math.min(4,w/2)+','+Math.min(4,w/2)+'v'+Math.max(0,h-Math.min(4,w/2))+'z" fill="#b78cff"/>';
   if(d.orders)bars+='<circle cx="'+(x+bw/2)+'" cy="'+(y(d.visitors)-8)+'" r="3.5" fill="#4ade80" stroke="#1f191a" stroke-width="2"/>';
   hits+='<rect x="'+x+'" y="'+P.t+'" width="'+bw+'" height="'+(H-P.t-P.b)+'" fill="transparent" data-i="'+i+'"/>';
-  if(i%step===0||i===n-1)lab+='<text x="'+(x+bw/2)+'" y="'+(H-6)+'" text-anchor="middle" font-size="10" fill="#b8ab9c">'+d.day.slice(5).replace('-','/')+'</text>';
+  if(i%step===0||i===n-1)lab+='<text x="'+(x+bw/2)+'" y="'+(H-6)+'" text-anchor="middle" font-size="10" fill="#b1b4bb">'+d.day.slice(5).replace('-','/')+'</text>';
  });
  return '<div class="chart"><svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Besökare per dag">'+g+bars+lab+hits+'</svg><div class="tip"></div></div>';
 }
@@ -289,7 +290,7 @@ async function loadStats(){
    '<div class="kpi"><span>Nyhetsbrev</span><b>'+nf(s.events.subscribe||0)+'</b><small>nya anmälningar</small></div>'+
    '<div class="kpi"><span>Offertförfrågningar</span><b>'+nf(s.events.quote+s.events.contact)+'</b><small>från butik och kontakt</small></div>'+
   '</div>'+
-  (statDays>1?'<div class="panel"><h3>Besökare per dag <small><span style="color:#ff925e">■</span> besökare &nbsp;<span style="color:#4ade80">●</span> dag med köp</small></h3>'+dayChart(s.days)+'</div>':'')+
+  (statDays>1?'<div class="panel"><h3>Besökare per dag <small><span style="color:#b78cff">■</span> besökare &nbsp;<span style="color:#4ade80">●</span> dag med köp</small></h3>'+dayChart(s.days)+'</div>':'')+
   '<div class="panel funnel"><h3>Köptratt <small>unika besökare</small></h3>'+barList(fun,{label:k=>k,max:4})+'</div>'+
   '<div class="grid2">'+
    '<div class="panel"><h3>Populära sidor</h3>'+barList(s.pages,{label:p=>({'/':'Startsidan','/index.html':'Startsidan','/shop':'Butiken','/shop.html':'Butiken','/films':'Filmer','/films.html':'Filmer','/insights.html':'Insights','/media.html':'Media','/commercial.html':'Commercial','/operations.html':'Operations','/work.html':'Our Work','/about.html':'About','/contact':'Kontakt','/contact.html':'Kontakt'})[p]||p})+'</div>'+
@@ -464,4 +465,36 @@ async function loadEnquiries(){
   '<p style="white-space:pre-wrap;margin:14px 0">'+esc(q.description)+'</p>'+
   '<p><a class="b primary s" href="mailto:'+esc(encodeURIComponent(q.email).replace('%40','@'))+'?subject='+esc(encodeURIComponent('Re: '+q.ref+' – The Motorsport Lab'))+'">Svara</a> <button class="b ghost s" data-del="'+esc(q.key)+'">Ta bort</button></p></div>').join(''):'<p class="hint">Inga förfrågningar än. De visas här och mejlas till dig när någon skickar formuläret.</p>';
  $$('[data-del]',box).forEach(b=>b.onclick=async()=>{if(!confirm('Ta bort förfrågan? Det går inte att ångra.'))return;try{await api('enquiry-delete',{key:b.dataset.del});loadEnquiries()}catch(err){toast(err.message,true)}});
+}
+
+/* ---------- bookings ---------- */
+const WD=[[1,'Måndag'],[2,'Tisdag'],[3,'Onsdag'],[4,'Torsdag'],[5,'Fredag'],[6,'Lördag'],[0,'Söndag']];
+const HALVES=Array.from({length:48},(_,i)=>String(i>>1).padStart(2,'0')+':'+(i%2?'30':'00'));
+async function loadBookings(){
+ const box=$('#booklist');box.innerHTML='<p class="hint">Laddar…</p>';
+ let j;try{j=await api('bookings')}catch(err){box.innerHTML='<p class="hint" style="color:var(--bad)">'+esc(err.message)+'</p>';return}
+ const when=x=>x.kind==='call'?new Date(x.slot).toLocaleString('sv-SE',{timeZone:'Europe/Stockholm',weekday:'long',day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'}):x.from+(x.to===x.from?'':' till '+x.to);
+ const st={confirmed:['pay','Bekräftad'],requested:['warn','Väntar på svar'],cancelled:['','Avbokad']};
+ box.innerHTML=j.list.length?j.list.map(x=>'<div class="panel"><h3>'+esc(when(x))+' <span class="tag '+st[x.status][0]+'">'+st[x.status][1]+'</span></h3><p>'+
+  [['Typ',x.kind==='call'?'Samtal, 20 min':'Tävlingsdatum'],['Namn',x.name],['Företag/team',x.company],['E-post',x.email],['Event',x.event],['Plats',x.location],['Område',x.service],['Referens',x.ref]].filter(r=>r[1]).map(r=>'<b>'+r[0]+':</b> '+esc(r[1])).join('<br>')+'</p>'+
+  (x.note?'<p style="white-space:pre-wrap;margin:12px 0 0">'+esc(x.note)+'</p>':'')+
+  (x.status==='cancelled'?'':'<p style="margin-top:14px">'+(x.status==='requested'?'<button class="b primary s" data-bk="confirmed" data-ref="'+esc(x.ref)+'">Bekräfta</button> ':'')+'<button class="b ghost s" data-bk="cancelled" data-ref="'+esc(x.ref)+'">'+(x.status==='requested'?'Tacka nej':'Avboka')+'</button></p>')+'</div>').join(''):'<p class="hint">Inga bokningar än.</p>';
+ $$('[data-bk]',box).forEach(b=>b.onclick=async()=>{
+  if(b.dataset.bk==='cancelled'&&!confirm('Kunden får ett mejl om att bokningen är avbokad. Fortsätta?'))return;
+  b.disabled=true;try{const r=await api('booking-status',{ref:b.dataset.ref,status:b.dataset.bk});toast(r.mailed?'Klart. Kunden har fått ett mejl.':'Klart, men mejlet gick inte iväg. Hör av dig till kunden själv.',!r.mailed);loadBookings()}catch(err){b.disabled=false;toast(err.message,true)}
+ });
+ const c=j.config,opt=(v)=>HALVES.map(t=>'<option'+(t===v?' selected':'')+'>'+t+'</option>').join('');
+ $('#bookcfg').innerHTML='<label class="toggle"><span>Ta emot samtalsbokningar</span><input type="checkbox" id="bkOn" '+(c.active?'checked':'')+'></label>'+
+  '<p class="hint">Tiderna gäller svensk tid. När reglaget är av kan besökare fortfarande skicka förfrågan om tävlingsdatum.</p>'+
+  WD.map(([d,n])=>{const h=c.hours[d];return '<div class="bkday" data-d="'+d+'"><label><input type="checkbox" '+(h?'checked':'')+'> '+n+'</label><select aria-label="'+n+' från">'+opt(h?.[0]||'10:00')+'</select><select aria-label="'+n+' till">'+opt(h?.[1]||'15:00')+'</select></div>'}).join('')+
+  '<div class="row2" style="margin-top:18px"><label class="f"><span>Minsta framförhållning (timmar)</span><input id="bkNotice" inputmode="numeric" value="'+c.notice+'"></label><label class="f"><span>Bokningsbart antal dagar framåt</span><input id="bkDays" inputmode="numeric" value="'+c.days+'"></label></div>'+
+  '<label class="f"><span>Möteslänk som skickas till kunden (valfritt)</span><input id="bkMeet" type="url" placeholder="https://meet.google.com/…" value="'+esc(c.meet)+'"></label>'+
+  '<label class="f"><span>Spärrade dagar, en per rad</span><textarea id="bkBlock" rows="3" placeholder="2027-05-06">'+esc(c.blocked.join('\n'))+'</textarea></label>'+
+  '<button class="b primary" id="bkSave" style="width:100%">Spara tiderna</button>';
+ $('#bkSave').onclick=async e=>{
+  const hours={};$$('.bkday').forEach(r=>{const [a,b]=$$('select',r);hours[r.dataset.d]=$('input',r).checked?[a.value,b.value]:null});
+  e.target.disabled=true;
+  try{await api('booking-config',{active:$('#bkOn').checked,hours,notice:+$('#bkNotice').value,days:+$('#bkDays').value,meet:$('#bkMeet').value,blocked:$('#bkBlock').value.split(/[\s,]+/).filter(Boolean)});toast('Tiderna är sparade');loadBookings()}
+  catch(err){toast(err.message,true);e.target.disabled=false}
+ };
 }

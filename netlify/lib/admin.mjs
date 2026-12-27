@@ -2,10 +2,11 @@
 import {randomBytes} from 'node:crypto';
 import {issue, clear, verify, checkPassword, locked, failed, reset, password} from './auth.mjs';
 import {load, save} from './content.mjs';
-import {testMail} from './mailer.mjs';
+import {testMail, bookingMails} from './mailer.mjs';
 import {summary} from './stats.mjs';
 import {subscribers, sendNews} from './news.mjs';
 import {listEnquiries, deleteEnquiry} from './enquiry.mjs';
+import {listBookings, setStatus, loadConfig, cleanConfig, prune} from './booking.mjs';
 import * as pk from './passkey.mjs';
 
 const json = (status, data, headers = {}) => new Response(JSON.stringify(data), {status, headers: {'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...headers}});
@@ -88,6 +89,19 @@ export async function admin(req, {env, stores, ip, transport: deps_transport}) {
   if (action === 'enquiry-delete') {
     let body = {}; try { body = JSON.parse((await req.text()).slice(0, 500)); } catch {}
     return await deleteEnquiry(stores.enquiries, body.key) ? json(200, {ok: true}) : json(400, {error: 'Okänd förfrågan'});
+  }
+  if (action === 'bookings') {
+    await prune(stores.bookings);
+    return json(200, {ok: true, list: await listBookings(stores.bookings), config: await loadConfig(stores.bookings)});
+  }
+  if (action === 'booking-config' || action === 'booking-status') {
+    let body = {}; try { body = JSON.parse((await req.text()).slice(0, 10000)); } catch {}
+    try {
+      if (action === 'booking-config') { const config = cleanConfig(body); await stores.bookings.setJSON('config', config); return json(200, {ok: true, config}); }
+      const x = await setStatus(stores.bookings, body.ref, body.status);
+      if (!x) return json(400, {error: 'Bokningen finns inte eller är redan avbokad.'});
+      return json(200, {ok: true, mailed: await bookingMails(x, x.status, {env, transport: deps_transport, origin: url.origin})});
+    } catch (err) { return json(400, {error: err.message}); }
   }
   if (action === 'subs') {
     const {active, pending} = await subscribers(stores);

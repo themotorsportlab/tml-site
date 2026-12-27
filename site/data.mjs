@@ -12,7 +12,7 @@ export const DIVISIONS = [
   {
     id: 'media', name: 'Media', service: 'Media Production',
     title: 'Motorsport photography, video and content production',
-    seo: 'TML/ Media produces race edits, graphics, sponsor content and independent motorsport films, with photography, video and race weekend coverage by agreement.',
+    seo: 'The Motorsport Lab produces race edits, graphics, sponsor content and independent motorsport films, with photography, video and race weekend coverage by agreement.',
     lead: 'Creative production and storytelling focused exclusively on motorsport.',
     home: 'Film, photography, editing and journalism from people who follow the racing, so the story makes sense to those who know the sport and those who fund it.',
     homeList: ['Race weekend coverage', 'Photography and videography', 'Editing and post-production', 'Onboard camera solutions', 'Graphic design', 'Motorsport journalism'],
@@ -42,7 +42,7 @@ export const DIVISIONS = [
   {
     id: 'commercial', name: 'Commercial', service: 'Commercial Services',
     title: 'Motorsport sponsorship and commercial support',
-    seo: 'TML/ Commercial helps racing teams, drivers and brands with sponsorship proposals, branding, social media management and sponsor reporting.',
+    seo: 'The Motorsport Lab helps racing teams, drivers and brands with sponsorship proposals, branding, social media management and sponsor reporting.',
     lead: 'Commercial support designed to help teams, drivers and brands develop stronger partnerships, visibility and commercial value.',
     home: 'We help racing programmes explain what they offer, present it properly and show partners what they received.',
     homeList: ['Sponsorship proposals', 'Partnership support', 'Social media management', 'Driver and team branding', 'Exposure reporting', 'Commercial strategy'],
@@ -71,7 +71,7 @@ export const DIVISIONS = [
   {
     id: 'operations', name: 'Operations', service: 'Operational Support',
     title: 'Motorsport operations and consultancy',
-    seo: 'TML/ Operations offers flexible, independent operational and consultancy support for motorsport teams, organisations and businesses.',
+    seo: 'The Motorsport Lab offers flexible, independent operational and consultancy support for motorsport teams, organisations and businesses.',
     lead: 'Flexible, independent operational and consultancy support for motorsport teams, organisations and businesses.',
     home: 'Planning, coordination and documentation that give a racing programme more structure without adding a permanent department.',
     homeList: ['Motorsport consultancy', 'Season planning', 'Supplier coordination', 'Operational documentation', 'Team coordination', 'Operational support'],

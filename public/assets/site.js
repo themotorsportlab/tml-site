@@ -64,6 +64,16 @@ function cartCount(bump){
  $$('.cartbtn .n').forEach(el=>{el.textContent=n;if(bump){el.classList.remove('bump');void el.offsetWidth;el.classList.add('bump')}});
 }
 
+/* ---------- price list (home and division pages): order straight from the row ---------- */
+function priceList(box){
+ const list=box.dataset.picks.split(',').map(id=>offers.find(o=>o.id===id)).filter(Boolean);
+ const draw=()=>{box.innerHTML=list.map(o=>{
+  const p=o.kind==='quote'?null:PR.priceFor(o,currency,C),m=o.kind==='monthly';
+  return '<div class="prow"><h3><a href="/shop.html#'+esc(o.id)+'">'+esc(o.name)+'</a></h3><p>'+esc(o.text.split(/(?<=\.)\s/)[0])+'</p><span class="amt">'+(p?(m?'From ':'')+(p.pct?'<s>'+money(p.was/100)+'</s> ':'')+money(p.now/100)+(m?' / month':''):'On request')+'</span>'+
+   '<a class="btn '+(o.kind==='pay'?'primary':'ghost')+'" href="/shop.html?buy='+encodeURIComponent(o.id)+'" aria-label="'+(o.kind==='pay'?'Order ':'Get a quote for ')+esc(o.name)+'">'+(o.kind==='pay'?'Order':'Get a quote')+'</a></div>'}).join('')};
+ draw();document.addEventListener('currency',draw);return list.length;
+}
+
 /* ---------- header, menu, progress ---------- */
 const head=$('header.top'),bar=$('.progress');
 function onScroll(){
@@ -75,7 +85,7 @@ addEventListener('scroll',onScroll,{passive:true});onScroll();
 $('.menubtn')?.addEventListener('click',()=>{const o=head.classList.toggle('open');$('.menubtn').setAttribute('aria-expanded',o);document.body.classList.toggle('lock',o)});
 const shut=()=>{head?.classList.remove('open');document.body.classList.remove('lock');$('.menubtn')?.setAttribute('aria-expanded',false)};
 $$('nav.links a').forEach(a=>a.addEventListener('click',shut));
-matchMedia('(min-width:1121px)').addEventListener('change',shut);
+matchMedia('(min-width:1321px)').addEventListener('change',shut);
 $$('.cartbtn').forEach(b=>b.addEventListener('click',()=>{if(window.openCart)openCart();else location.href='/shop.html#cart'}));
 
 /* ---------- reveal on scroll ---------- */
@@ -86,12 +96,12 @@ function reveal(root=document){$$('.rv:not(.in)',root).forEach(el=>io.observe(el
 const poster=f=>f.cover||'https://i.ytimg.com/vi/'+f.yt+'/'+(f.short?'oardefault':'hqdefault')+'.jpg';
 function coverFail(img){if(img.dataset.fb!=='1'&&/oardefault|maxresdefault/.test(img.src)){img.dataset.fb='1';img.src=img.src.replace(/oardefault|maxresdefault/,'hqdefault')}else img.remove()}
 function filmCard(f,i=0){
- return '<a class="card rv" style="--d:'+(i%3*.08)+'s" href="/film/'+esc(f.id)+'" data-film="'+esc(f.id)+'"><span class="still'+(f.short?' short':'')+'"><span class="fb">TML/</span><img loading="lazy" src="'+esc(poster(f))+'" alt="" onerror="coverFail(this)"><span class="pl"></span>'+(f.time?'<em class="t">'+esc(f.time)+'</em>':'')+'</span><span class="sweep"></span><b>'+esc(f.cat)+'</b><strong>'+esc(f.title)+'</strong></a>';
+ return '<a class="card rv" style="--d:'+(i%3*.08)+'s" href="/film/'+esc(f.id)+'" data-film="'+esc(f.id)+'"><span class="still'+(f.short?' short':'')+'"><span class="fb"></span><img loading="lazy" src="'+esc(poster(f))+'" alt="" onerror="coverFail(this)"><span class="pl"></span>'+(f.time?'<em class="t">'+esc(f.time)+'</em>':'')+'</span><span class="sweep"></span><b>'+esc(f.cat)+'</b><strong>'+esc(f.title)+'</strong></a>';
 }
 // Our own productions, longest first (used on Home and Our Work)
 const secs=f=>(f.time||'').split(':').reduce((a,v)=>a*60+(+v||0),0);
 const selectedWork=n=>[...films].sort((a,b)=>secs(b)-secs(a)).slice(0,n);
-function workCard(f,i){return filmCard(f,i).replace('hqdefault.jpg','maxresdefault.jpg').replace('</strong></a>','</strong><span class="kind">Independent editorial, produced by TML<span class="slash">/</span> Media</span></a>')}
+function workCard(f,i){return filmCard(f,i).replace('hqdefault.jpg','maxresdefault.jpg').replace('</strong></a>','</strong><span class="kind">Independent editorial, produced by The Motorsport Lab</span></a>')}
 let lastFocus;
 function openFilm(id,push=true){
  const f=films.find(x=>x.id===id),p=$('.player');if(!f||!p)return;

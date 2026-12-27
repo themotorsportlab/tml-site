@@ -20,7 +20,7 @@ form.onsubmit=async e=>{
   if(!r.ok||!j.ok)throw Error(j.error||'');
   track('ev','contact');
   const done=document.createElement('div');done.className='edone';done.tabIndex=-1;done.setAttribute('role','status');
-  done.innerHTML='<h2 class="display">Enquiry received<span class="slash">.</span></h2><p>Thank you. Your reference is <b>'+esc(j.ref)+'</b>. We’ll reply to '+esc(d.email)+'.'+(j.mailed?' A copy is on its way to your inbox.':'')+'</p>';
+  done.innerHTML='<h2 class="display">Enquiry received.</h2><p>Thank you. Your reference is <b>'+esc(j.ref)+'</b>. We’ll reply to '+esc(d.email)+'.'+(j.mailed?' A copy is on its way to your inbox.':'')+'</p>';
   form.replaceWith(done);done.focus();done.scrollIntoView({block:'center'});
  }catch(err){
   btn.disabled=false;btn.innerHTML=label;

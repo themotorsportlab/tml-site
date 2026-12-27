@@ -7,14 +7,16 @@ import {load, DEFAULT} from '../netlify/lib/content.mjs';
 import {checkCode, withdraw} from '../netlify/lib/core.mjs';
 import {admin} from '../netlify/lib/admin.mjs';
 import {enquiry} from '../netlify/lib/enquiry.mjs';
+import {booking, DEFAULT_CONFIG} from '../netlify/lib/booking.mjs';
 import {subscribe} from '../netlify/lib/news.mjs';
 import {filmPage, sitemap} from '../netlify/lib/seo.mjs';
 
 const PORT = process.env.PORT || 8888, seed = process.env.CONTENT;
-const mem = () => { const m = new Map(); return {get: async (k, o) => m.has(k) ? (o?.type === 'json' ? JSON.parse(m.get(k)) : m.get(k)) : null, setJSON: async (k, v) => (m.set(k, JSON.stringify(v)), {modified: true}), set: async (k, v) => (m.set(k, v), {modified: true}), delete: async k => m.delete(k),
+const mem = () => { const m = new Map(); return {get: async (k, o) => m.has(k) ? (o?.type === 'json' ? JSON.parse(m.get(k)) : m.get(k)) : null, setJSON: async (k, v, o) => o?.onlyIfNew && m.has(k) ? {modified: false} : (m.set(k, JSON.stringify(v)), {modified: true}), set: async (k, v) => (m.set(k, v), {modified: true}), delete: async k => m.delete(k),
   getWithMetadata: async k => m.has(k) ? {data: JSON.parse(m.get(k)), etag: 'x', metadata: {}} : null, list: async ({prefix = ''} = {}) => ({blobs: [...m.keys()].filter(k => k.startsWith(prefix)).map(key => ({key}))})}; };
-const stores = Object.fromEntries(['content', 'media', 'admin', 'payments', 'stats', 'subs', 'enquiries'].map(k => [k, mem()]));
+const stores = Object.fromEntries(['content', 'media', 'admin', 'payments', 'stats', 'subs', 'enquiries', 'bookings'].map(k => [k, mem()]));
 if (seed) await stores.content.setJSON('site', JSON.parse(readFileSync(seed, 'utf8')));
+await stores.bookings.setJSON('config', {...DEFAULT_CONFIG, active: true}); // calls are open in the local preview only
 const env = {ADMIN_PASSWORD: process.env.ADMIN_PASSWORD || 'local-preview-only', STRIPE_MODE: 'test'};
 const content = async () => seed ? {...await load(stores.content)} : load(stores.content).catch(() => DEFAULT);
 const d = {env, stores, store: stores.payments, content, ip: '127.0.0.1'};
@@ -27,6 +29,7 @@ async function route(req) {
   if (p === '/api/config') return Response.json({mode: 'off'});
   if (p === '/api/code') return checkCode(req, d);
   if (p === '/api/enquiry') return enquiry(req, d);
+  if (p === '/api/booking') return booking(req, d);
   if (p === '/api/withdraw') return withdraw(req, d);
   if (p === '/api/subscribe') return subscribe(req, d);
   if (p === '/api/hit') return new Response(null, {status: 202});

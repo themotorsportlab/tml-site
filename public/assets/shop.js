@@ -224,5 +224,8 @@ async function confirmReturn(){
  if(mode==='test'){document.body.classList.add('sandbox');$('.notice')?.classList.add('on')}
  payChips();
  renderCart();confirmReturn();
+ // "Order" links elsewhere on the site: put the package in the cart once and open it
+ const buy=new URLSearchParams(location.search).get('buy');
+ if(buy){history.replaceState(null,'',location.pathname);if(O(buy)&&!cart[buy])add(buy);else if(O(buy))openCart()}
  if(location.hash==='#cart'){history.replaceState(null,'',location.pathname);openCart()}
 })();

@@ -1,5 +1,6 @@
 /* Home: selected productions and latest insights, from the content edited in /admin */
 READY.then(()=>{
+ if(!priceList($('[data-picks]')))$('#packages-home').hidden=true;
  const work=selectedWork(3),grid=$('#workgrid');
  if(!work.length)$('#selected').hidden=true;
  grid.innerHTML=work.map(workCard).join('');

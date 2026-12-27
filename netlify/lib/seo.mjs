@@ -4,7 +4,7 @@ const SITE = 'https://themotorsportlab.com';
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 const thumb = f => f.cover ? SITE + f.cover : `https://i.ytimg.com/vi/${f.yt}/hqdefault.jpg`;
 export const describe = f => `${f.title} — ${/^[aeiou]/i.test(f.cat) ? 'an' : 'a'} ${f.cat} ${f.short ? 'short' : 'film'} from The Motorsport Lab. Independent motorsport analysis of strategy, engineering and the people behind the racing.`;
-const card = f => `<a class="card" href="/film/${esc(f.id)}" data-film="${esc(f.id)}"><span class="still${f.short ? ' short' : ''}"><span class="fb">TML/</span><img loading="lazy" src="${esc(thumb(f))}" alt=""><span class="pl"></span>${f.time ? `<em class="t">${esc(f.time)}</em>` : ''}</span><span class="sweep"></span><b>${esc(f.cat)}</b><strong>${esc(f.title)}</strong></a>`;
+const card = f => `<a class="card" href="/film/${esc(f.id)}" data-film="${esc(f.id)}"><span class="still${f.short ? ' short' : ''}"><span class="fb"></span><img loading="lazy" src="${esc(thumb(f))}" alt=""><span class="pl"></span>${f.time ? `<em class="t">${esc(f.time)}</em>` : ''}</span><span class="sweep"></span><b>${esc(f.cat)}</b><strong>${esc(f.title)}</strong></a>`;
 
 export function filmPage(shell, content, id) {
   const films = (content.films || []).filter(f => f.yt);
@@ -21,7 +21,7 @@ export function filmPage(shell, content, id) {
 }
 
 export function sitemap(content) {
-  const pages = ['/', ...DIVISIONS.map(d => `/${d.id}.html`), '/work.html', '/insights.html', '/about.html', '/contact.html', '/shop.html', '/terms.html', '/refunds.html', '/privacy.html'];
+  const pages = ['/', ...DIVISIONS.map(d => `/${d.id}.html`), '/work.html', '/insights.html', '/about.html', '/contact.html', '/shop.html', '/book.html', '/terms.html', '/refunds.html', '/privacy.html'];
   const day = (content.savedAt || new Date().toISOString()).slice(0, 10);
   const urls = [...pages.map(p => ({loc: SITE + p, pr: p === '/' ? '1.0' : p.match(/terms|refunds|privacy/) ? '0.3' : '0.9'})),
     ...(content.films || []).filter(f => f.yt).map(f => ({loc: `${SITE}/film/${f.id}`, pr: '0.7'}))];

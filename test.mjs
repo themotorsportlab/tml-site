@@ -574,3 +574,47 @@ test('pages: internal links resolve, every division has a page, and all services
     for (const [, id] of h.matchAll(/href="#([\w-]+)"/g)) assert.ok(h.includes(`id="${id}"`), f + ' #' + id);
   }
 });
+
+const bookStore = () => { const m = new Map(); return {m, get: async k => m.has(k) ? JSON.parse(m.get(k)) : null, setJSON: async (k, v, o) => o?.onlyIfNew && m.has(k) ? {modified: false} : (m.set(k, JSON.stringify(v)), {modified: true}), delete: async k => m.delete(k), list: async ({prefix = ''} = {}) => ({blobs: [...m.keys()].filter(k => k.startsWith(prefix)).map(key => ({key}))})}; };
+const {booking, stockholm, offered, cleanConfig, DEFAULT_CONFIG, setStatus, listBookings} = await import('./netlify/lib/booking.mjs');
+test('booking: slots follow Stockholm time across clock changes and the owner’s hours', () => {
+  assert.equal(new Date(stockholm('2027-01-11', '10:00')).toISOString(), '2027-01-11T09:00:00.000Z');
+  assert.equal(new Date(stockholm('2027-03-28', '10:00')).toISOString(), '2027-03-28T08:00:00.000Z');
+  assert.equal(new Date(stockholm('2027-10-31', '10:00')).toISOString(), '2027-10-31T09:00:00.000Z');
+  const now = Date.parse('2027-01-10T12:00:00Z'), on = {...DEFAULT_CONFIG, active: true, blocked: ['2027-01-12']};
+  assert.deepEqual(offered(DEFAULT_CONFIG, now), []);
+  const s = offered(on, now);
+  assert.ok(s[0] >= '2027-01-11T12:00'); assert.ok(!s.some(x => x.startsWith('2027-01-12'))); assert.ok(s.every(x => ![0, 5, 6].includes(new Date(x).getUTCDay())));
+  assert.throws(() => cleanConfig({hours: {1: ['15:00', '10:00']}})); assert.throws(() => cleanConfig({meet: 'javascript:alert(1)'})); assert.throws(() => cleanConfig({blocked: ['2027-02-31']}));
+});
+test('booking: a slot is sold once, mails carry an invitation, cancelling frees it', async () => {
+  const now = Date.parse('2027-01-10T12:00:00Z'), sent = [], s = {...stores(), bookings: bookStore()};
+  const d = {env: {...env, SMTP_USER: 'u@x.se', SMTP_PASS: 'p'}, stores: s, ip: '1.1.1.1', now, transport: {sendMail: async m => sent.push(m)}};
+  const get = async () => (await booking(new Request(site + '/api/booking'), d)).json();
+  assert.equal((await get()).active, false);
+  await s.bookings.setJSON('config', {...DEFAULT_CONFIG, active: true});
+  const slot = (await get()).slots[0], body = {kind: 'call', slot, name: 'Ann', email: 'ann@team.com', tz: 'America/New_York', note: 'secret text'};
+  const both = await Promise.all([booking(post('/api/booking', body), d), booking(post('/api/booking', body), d)]);
+  assert.deepEqual(both.map(r => r.status).sort(), [200, 409]);
+  assert.equal(sent.length, 2);
+  const mail = sent.find(m => m.to === 'ann@team.com');
+  assert.match(mail.icalEvent.content, /METHOD:REQUEST/); assert.ok(!mail.text.includes('secret text'));
+  assert.ok(!(await get()).slots.includes(slot));
+  const [, ref, token] = mail.text.match(/#cancel=([^.]+)\.(\S+)/);
+  assert.equal((await booking(post('/api/booking', {kind: 'cancel', ref, token: 'x'.repeat(token.length)}), d)).status, 404);
+  assert.equal((await booking(post('/api/booking', {kind: 'cancel', ref, token}), d)).status, 200);
+  assert.ok((await get()).slots.includes(slot));
+  assert.equal((await booking(post('/api/booking', {...body, slot: '2027-01-11T03:00:00.000Z'}), d)).status, 409);
+  assert.equal((await booking(post('/api/booking', body, {origin: 'https://evil.example'}), d)).status, 403);
+});
+test('booking: race dates are requests until confirmed, then block overlaps', async () => {
+  const now = Date.parse('2027-01-10T12:00:00Z'), s = {...stores(), bookings: bookStore()}, d = {env, stores: s, ip: '1.1.1.2', now};
+  const race = {kind: 'race', from: '2027-05-06', to: '2027-05-09', event: 'GT race', name: 'Ann', email: 'ann@team.com'};
+  const {ref} = await (await booking(post('/api/booking', race), d)).json();
+  assert.equal((await booking(post('/api/booking', race), d)).status, 200);
+  await setStatus(s.bookings, ref, 'confirmed');
+  assert.equal((await booking(post('/api/booking', {...race, from: '2027-05-09', to: '2027-05-10'}), d)).status, 409);
+  for (const bad of [{from: '2027-01-10'}, {to: '2027-05-01'}, {to: '2027-06-01'}, {event: ''}, {email: 'x'}]) assert.equal((await booking(post('/api/booking', {...race, ...bad}), {...d, ip: '3.3.3.3'})).status, 400);
+  assert.ok((await listBookings(s.bookings, now)).every(x => !('token' in x)));
+  assert.equal((await admin(post('/api/admin/bookings', {}), d)).status, 401);
+});

@@ -7,7 +7,7 @@ Logga in med lösenordet i `ADMIN_PASSWORD`. Där kan du:
 
 - **Filmer:** Lägga till en film genom att klistra in YouTube-länken (Shorts fungerar också). Du kan ändra titel, kategori och ordning, och ladda upp en egen omslagsbild. Filmer utan länk visas inte på sidan.
 - **Tjänster och priser:** Ändra namn, text, bild och typ (kortbetalning, månadspris eller offert). Priserna anges per valuta, och knappen ”Räkna från EUR” fyller i alla valutor åt dig.
-- **Kampanjer:** Lägg en rea på hela sortimentet, med namn, procent och datum. En röd banderoll visas då på sidan. Här skapar du också rabattkoder, med procent, datum och maxantal användningar.
+- **Kampanjer:** Lägg en rea på hela sortimentet, med namn, procent och datum. En banderoll visas då på sidan. Här skapar du också rabattkoder, med procent, datum och maxantal användningar.
 - **Rea per tjänst:** Under Tjänster anger du procent och datum. Om både rea och kampanj gäller räknas den största rabatten, och en rabattkod dras utöver det.
 - **Kategorier:** Under varje tjänst anger du vilka kategorier den visas i, till exempel `Sim racing, Graphics`. Skriv ett nytt namn för att skapa en ny kategori. Länka direkt till en kategori med till exempel `/shop.html#sim-racing`.
 - **Undanta från kampanjer:** Slå på reglaget på en tjänst som alltid ska säljas till ordinarie pris. Tjänstens egen rea och rabattkoder gäller ändå.
@@ -17,6 +17,18 @@ Logga in med lösenordet i `ADMIN_PASSWORD`. Där kan du:
 Ändringar syns på sidan så fort du tryckt på **Spara**. Kassan tar alltid exakt de priser som är sparade.
 
 - **Förfrågningar:** Läs, besvara och ta bort projektförfrågningar från kontaktformuläret. De mejlas också till info@.
+
+- **Bokningar:** Se, bekräfta och avboka samtal och tävlingsdatum. Här ställer du också in veckans tider, framförhållning, spärrade dagar och möteslänk.
+
+## Bokningskalendern: themotorsportlab.com/book
+- **Samtal** (20 minuter, kostnadsfritt) är avstängda tills du slår på dem under Bokningar. Kontrollera tiderna först. Tiderna anges i svensk tid och visas i besökarens egen tidszon.
+- **Tävlingsdatum** är förfrågningar tills du bekräftar dem. Bekräftade datum spärras för andra.
+- Kunden får ett mejl med kalenderfil och en länk för att avboka. Du får ett mejl till info@.
+- Kalendern är inte kopplad till Google eller Outlook. Spärra dagar du är upptagen i adminpanelen.
+- Bokningar tas bort automatiskt efter ett år.
+
+## Visuell identitet
+Namnet är oförändrat. Logotypen är tre sektorstaplar som bildar ett M, en stapel per division. Färger: `#0e0f12`, `#f4f5f2` och lila `#7a2ef0`. Typsnitt: Archivo (`public/assets/fonts`, fri licens). Färgerna ligger överst i `public/assets/site.css`.
 
 ## Sidorna och divisionerna
 Sidorna byggs från `site/data.mjs` (divisioner, tjänster, tillgänglighet, bildkrediter) och `site/build.mjs` (sidornas uppbyggnad och texter). Ändra inte HTML-filerna i `public/` direkt, utom `admin.html`.
