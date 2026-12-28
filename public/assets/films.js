@@ -1,4 +1,4 @@
-/* Film archive */
+/* Motorsport Insights */
 let selected='All',limit=9;
 function gallery(){
  const rows=films.filter(f=>selected==='All'||f.cat===selected);

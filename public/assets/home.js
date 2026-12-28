@@ -1,20 +1,10 @@
-/* Home: start lights, featured films, counters */
-(function lights(){
- const el=$('.lights');if(!el)return;
- let seen=false;try{seen=sessionStorage.getItem('tml-lights')}catch{}
- const go=()=>{el.classList.add('done');document.body.classList.add('ready');try{sessionStorage.setItem('tml-lights','1')}catch{};setTimeout(()=>el.remove(),900)};
- if(seen||reduce){el.remove();document.body.classList.add('ready');return}
- $('.skip',el).onclick=go;
- const pods=$$('.pod',el);
- pods.forEach((p,i)=>setTimeout(()=>p.classList.add('on'),250+i*260));
- setTimeout(()=>{pods.forEach(p=>p.classList.remove('on'));setTimeout(go,180)},250+5*260+500+Math.random()*350);
-})();
+/* Home: selected productions and latest insights, from the content edited in /admin */
 READY.then(()=>{
- const long=films.find(f=>!f.short)||films[0];
- if(!long){$('.feature').closest('section').hidden=true;return}
- $('#featured').innerHTML=filmCard(long);
- $('#latest').innerHTML=films.filter(f=>f!==long).slice(0,3).map(filmCard).join('');
- $('#nfilms').dataset.count=films.length;
- $('#ncats').dataset.count=new Set(films.map(f=>f.cat)).size;
- reveal($('.feature'));
+ const work=selectedWork(3),grid=$('#workgrid');
+ if(!work.length)$('#selected').hidden=true;
+ grid.innerHTML=work.map(workCard).join('');
+ const rows=films.filter(f=>!work.includes(f)).slice(0,5);
+ if(!rows.length)$('#insights').hidden=true;
+ $('#irows').innerHTML=rows.map(f=>'<a class="irow" href="/film/'+esc(f.id)+'" data-film="'+esc(f.id)+'"><img loading="lazy" src="'+esc(f.cover||'https://i.ytimg.com/vi/'+f.yt+'/'+(f.short?'oardefault':'hqdefault')+'.jpg')+'" alt=""><b>'+esc(f.cat)+'</b><strong>'+esc(f.title)+'</strong><span class="tm mono">'+esc(f.time||'')+'</span></a>').join('');
+ reveal();
 });

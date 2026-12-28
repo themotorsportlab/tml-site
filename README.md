@@ -16,6 +16,16 @@ Logga in med lösenordet i `ADMIN_PASSWORD`. Där kan du:
 
 Ändringar syns på sidan så fort du tryckt på **Spara**. Kassan tar alltid exakt de priser som är sparade.
 
+- **Förfrågningar:** Läs, besvara och ta bort projektförfrågningar från kontaktformuläret. De mejlas också till info@.
+
+## Sidorna och divisionerna
+Sidorna byggs från `site/data.mjs` (divisioner, tjänster, tillgänglighet, bildkrediter) och `site/build.mjs` (sidornas uppbyggnad och texter). Ändra inte HTML-filerna i `public/` direkt, utom `admin.html`.
+
+- **Ny tjänst eller ny status:** ändra listan `services` i `site/data.mjs`. Status är `now` (Available now), `ask` (By agreement) eller `dev` (In development).
+- **Ny division:** lägg till ett block i `DIVISIONS` och bilderna `public/assets/img/<id>-960.webp` och `-2000.webp`. Meny, sidfot, egen sida och sitemap följer med. Lägg till ett formulärval i `FORM_SERVICES` och en sektion på startsidan.
+- Kör sedan `npm run build` och `npm test`, och spara de ändrade filerna i git.
+- `npm run dev` visar sidan lokalt på http://localhost:8888 utan riktiga betalningar eller mejl.
+
 ## Inställningar i Netlify (Project configuration → Environment variables)
 | Variabel | Värde |
 |---|---|

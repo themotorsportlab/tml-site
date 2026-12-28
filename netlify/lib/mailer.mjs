@@ -37,12 +37,12 @@ export function confirmation(session, items, cfg) {
     'Terms: https://themotorsportlab.com/terms.html', 'Refund & withdrawal policy: https://themotorsportlab.com/refunds.html', 'Withdraw from this purchase: https://themotorsportlab.com/withdraw.html', 'You asked us to start right away: your 14-day right of withdrawal ends once the service is fully delivered, and if you withdraw before that you pay for the work done so far.', '',
     'Daniel', 'The Motorsport Lab', 'https://themotorsportlab.com',
   ].join('\n');
-  const html = `<!doctype html><html><body style="margin:0;background:#f3ede3;font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif;color:#151517">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f3ede3;padding:24px 12px"><tr><td align="center">
+  const html = `<!doctype html><html><body style="margin:0;background:#fff1de;font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif;color:#1f191a">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#fff1de;padding:24px 12px"><tr><td align="center">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border-radius:6px;overflow:hidden">
-<tr><td style="background:#09090a;padding:22px 28px;font:italic 800 26px/1 Arial,sans-serif;color:#f3ede3;letter-spacing:-.5px">TML<span style="color:#ff6a2b">/</span></td></tr>
+<tr><td style="background:#130f10;padding:22px 28px;font:italic 800 26px/1 Arial,sans-serif;color:#fff1de;letter-spacing:-.5px">TML<span style="color:#ff925e">/</span></td></tr>
 <tr><td style="padding:28px">
-<p style="margin:0 0 6px;font-size:12px;letter-spacing:2px;text-transform:uppercase;color:#ff6a2b;font-weight:700">Order confirmed</p>
+<p style="margin:0 0 6px;font-size:12px;letter-spacing:2px;text-transform:uppercase;color:#b84a1a;font-weight:700">Order confirmed</p>
 <h1 style="margin:0 0 16px;font-size:24px;line-height:1.2">Thank you${first ? ', ' + esc(first) : ''}!</h1>
 <p style="margin:0 0 20px;font-size:15px;line-height:1.6;color:#444">Your payment has been received. Here’s what you ordered and what happens next.</p>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-top:1px solid #e6e0d6;border-bottom:1px solid #e6e0d6;margin-bottom:24px">
@@ -51,12 +51,12 @@ ${rows.map(r => `<tr><td style="padding:6px 0;font-size:15px">${r.qty} × ${esc(
 <tr><td style="padding:10px 0 12px;font-size:15px;font-weight:700">Total paid</td><td align="right" style="padding:10px 0 12px;font-size:15px;font-weight:700">${esc(total)}</td></tr>
 </table>
 <p style="margin:0 0 12px;font-size:12px;letter-spacing:2px;text-transform:uppercase;color:#888;font-weight:700">What happens now</p>
-${steps.map((s, i) => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:14px"><tr><td valign="top" width="34" style="font:700 13px monospace;color:#ff6a2b;padding-top:2px">0${i + 1}</td><td style="font-size:15px;line-height:1.5"><b>${esc(s[0])}</b><br><span style="color:#555">${esc(s[1])}</span></td></tr></table>`).join('')}
-<p style="margin:20px 0 0;font-size:15px;line-height:1.6;color:#444">Questions? Just reply to this email or write to <a href="mailto:${esc(cfg.replyTo)}" style="color:#ff6a2b">${esc(cfg.replyTo)}</a>.</p>
+${steps.map((s, i) => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:14px"><tr><td valign="top" width="34" style="font:700 13px monospace;color:#b84a1a;padding-top:2px">0${i + 1}</td><td style="font-size:15px;line-height:1.5"><b>${esc(s[0])}</b><br><span style="color:#555">${esc(s[1])}</span></td></tr></table>`).join('')}
+<p style="margin:20px 0 0;font-size:15px;line-height:1.6;color:#444">Questions? Just reply to this email or write to <a href="mailto:${esc(cfg.replyTo)}" style="color:#b84a1a">${esc(cfg.replyTo)}</a>.</p>
 <p style="margin:20px 0 0;font-size:15px;line-height:1.5">Daniel<br><span style="color:#888">The Motorsport Lab</span></p>
 </td></tr>
 <tr><td style="padding:0 28px 24px;font-size:12px;line-height:1.6;color:#888">You asked us to start right away. Your 14-day right of withdrawal ends once the service is fully delivered; if you withdraw before that, you pay for the work done so far. <a href="https://themotorsportlab.com/terms.html" style="color:#888">Terms</a> · <a href="https://themotorsportlab.com/refunds.html" style="color:#888">Refund &amp; withdrawal policy</a> · <a href="https://themotorsportlab.com/withdraw.html" style="color:#888">Withdraw from this purchase</a></td></tr>
-<tr><td style="background:#09090a;padding:16px 28px;font-size:12px;color:#9d978d"><a href="https://themotorsportlab.com" style="color:#9d978d">themotorsportlab.com</a></td></tr>
+<tr><td style="background:#130f10;padding:16px 28px;font-size:12px;color:#b8ab9c"><a href="https://themotorsportlab.com" style="color:#b8ab9c">themotorsportlab.com</a></td></tr>
 </table></td></tr></table></body></html>`;
   return {subject, text, html, ref};
 }
@@ -110,4 +110,22 @@ export async function withdrawMails(f, ref, at, env, transport) {
         'Att göra: återbetala inom 14 dagar i Stripe (Payments → välj betalningen → Refund). Om arbetet redan hade påbörjats får du dra av en skälig del för utfört arbete.'].join('\n')});
     return true;
   } catch (err) { console.error('withdraw mail failed:', err?.message); return false; }
+}
+
+// Sends a project enquiry to the studio and a short receipt to the sender. Never throws.
+// The receipt doesn't repeat free text, so the form can't be used to send messages to strangers.
+export async function enquiryMails(f, ref, env, transport) {
+  const cfg = mailConfig(env);
+  if (!cfg) { console.warn('enquiry mail skipped: SMTP not configured'); return false; }
+  const rows = [['Referens', ref], ['Namn', f.name], ['Företag/team', f.company], ['E-post', f.email], ['Mästerskap/event', f.event], ['Plats', f.location], ['Datum', f.date], ['Tjänster', f.services.join(', ')], ['Budget', f.budget]].filter(r => r[1]);
+  const t = transport || nodemailer.createTransport({host: cfg.host, port: cfg.port, secure: cfg.port === 465, auth: {user: cfg.user, pass: cfg.pass}});
+  try {
+    await t.sendMail({from: {name: 'TML hemsida', address: cfg.user}, to: cfg.notify, replyTo: f.email, subject: `Ny projektförfrågan ${ref} – ${f.company || f.name}`,
+      text: ['Ny förfrågan från kontaktformuläret.', '', ...rows.map(r => r.join(': ')), '', 'Beskrivning:', f.description, '', 'Svara på det här mejlet för att kontakta avsändaren. Förfrågan finns också i admin under Förfrågningar.'].join('\n')});
+  } catch (err) { console.error('enquiry mail failed:', err?.message); return false; }
+  try {
+    await t.sendMail({from: {name: 'The Motorsport Lab', address: cfg.user}, to: f.email, replyTo: cfg.replyTo, subject: `We received your enquiry – ${ref}`,
+      text: ['Hello,', '', 'Thank you for contacting The Motorsport Lab. We have received your project enquiry and will reply by email.', '', `Reference: ${ref}`, `Services: ${f.services.join(', ')}`, '', 'To add dates, documents or other details, just reply to this email.', '', 'The Motorsport Lab', 'Media. Commercial. Operations.', 'https://themotorsportlab.com'].join('\n')});
+    return true;
+  } catch (err) { console.error('enquiry receipt failed:', err?.message); return false; }
 }

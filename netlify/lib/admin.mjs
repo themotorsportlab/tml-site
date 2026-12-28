@@ -5,6 +5,7 @@ import {load, save} from './content.mjs';
 import {testMail} from './mailer.mjs';
 import {summary} from './stats.mjs';
 import {subscribers, sendNews} from './news.mjs';
+import {listEnquiries, deleteEnquiry} from './enquiry.mjs';
 import * as pk from './passkey.mjs';
 
 const json = (status, data, headers = {}) => new Response(JSON.stringify(data), {status, headers: {'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...headers}});
@@ -82,6 +83,11 @@ export async function admin(req, {env, stores, ip, transport: deps_transport}) {
     let body = {}; try { body = JSON.parse((await req.text()).slice(0, 20000)); } catch {}
     const r = action === 'pk-register' ? await pk.register(stores.admin, url, body) : await pk.removeKey(stores.admin, String(body.id || ''));
     return json(r.error ? 400 : 200, r);
+  }
+  if (action === 'enquiries') return json(200, {ok: true, list: await listEnquiries(stores.enquiries)});
+  if (action === 'enquiry-delete') {
+    let body = {}; try { body = JSON.parse((await req.text()).slice(0, 500)); } catch {}
+    return await deleteEnquiry(stores.enquiries, body.key) ? json(200, {ok: true}) : json(400, {error: 'Okänd förfrågan'});
   }
   if (action === 'subs') {
     const {active, pending} = await subscribers(stores);
