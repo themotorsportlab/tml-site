@@ -40,7 +40,7 @@ const services = {
       lead: 'We act for private collectors, dealers and specialists, and can manage the entire process on their behalf.',
       image: 'services', credit: true, alt: 'An endurance racing prototype leaving a corner, seen from behind, with tyre barriers beyond'}),
     editorial({id: 'vehicle-sourcing', label: '01 / Vehicle Sourcing', title: 'A pursuit defined by your requirements.',
-      body: `<p>Every search begins with a brief: the model, the specification, the history that matters and the terms on which you would wish to buy. From there we look internationally, on the open market and through discreet approaches to owners.</p>
+      body: `<p>Every search begins with a brief: the model, the specification, the history that matters and the terms on which you would wish to buy. From there we search internationally: within our own private database, across the open market and through discreet approaches to owners.</p>
 <p>When a relevant vehicle is identified, we contact the owner or seller, gather the information available and assess it against your requirements. You are presented with the opportunities that merit your attention, together with any questions that remain open.</p>`}),
     editorial({id: 'private-brokerage', cls: 'ruled', label: '02 / Private Brokerage', title: 'Discretion throughout the transaction.',
       body: `<p>We help buyers and sellers reach the right counterparty. For an owner, this may mean a small number of considered introductions in place of a public listing. For a buyer, it may mean an approach made on their behalf.</p>
