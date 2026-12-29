@@ -1,5 +1,6 @@
 // Outgoing email through the company mailbox. SMTP_USER and SMTP_PASS are set in Netlify and never reach the browser.
 import nodemailer from 'nodemailer';
+import {receipt, notice} from './email.mjs';
 
 export const CONTACT = 'daniel@themotorsportlab.com';
 export function mailConfig(env) {
@@ -12,20 +13,17 @@ const FROM = cfg => ({name: 'The Motorsport Lab', address: cfg.user});
 
 const TYPE = {looking: 'Söker bil', selling: 'Överväger att sälja', partnership: 'Professionellt samarbete'};
 // The enquiry to the company mailbox, then a short receipt to the sender. True only when the enquiry itself has been accepted for delivery.
-// The receipt repeats no free text, so the form cannot be used to send messages to strangers.
-export async function enquiryMails(f, ref, env, transport) {
+export async function enquiryMails(f, ref, env, transport, at = Date.now()) {
   const cfg = mailConfig(env);
   if (!cfg) { console.warn('enquiry mail skipped: SMTP not configured'); return false; }
   const t = transportFor(cfg, transport);
-  const rows = [['Referens', ref], ['Ärende', TYPE[f.type]], ['Namn', f.name], ['Företag', f.company], ['E-post', f.email], ['Telefon', f.phone], ['Bil', f.vehicle], ['Årsmodell/specifikation', f.spec], [f.type === 'selling' ? 'Förväntat pris' : 'Budget', f.price], ['Land/plats', f.location], ['Vill bli kontaktad via', f.contact === 'phone' ? 'Telefon' : 'E-post']].filter(r => r[1]);
+  const rows = [['Referens', ref], ['Ärende', TYPE[f.type]], ['Namn', f.name], ['Företag', f.company], ['E-post', f.email], ['Telefon', f.phone], ['Bil', f.vehicle], ['Specifikation', f.spec], [f.type === 'selling' ? 'Förväntat pris' : 'Budget', f.price], ['Land/plats', f.location], ['Kontakt via', f.contact === 'phone' ? 'Telefon' : 'E-post']].filter(r => r[1]);
   try {
-    await t.sendMail({from: FROM(cfg), to: cfg.notify, replyTo: f.email, subject: `${TYPE[f.type]}: ${f.vehicle || f.company || f.name} (${ref})`,
+    await t.sendMail({from: FROM(cfg), to: cfg.notify, replyTo: f.email, subject: `${TYPE[f.type]}: ${f.vehicle || f.company || f.name} (${ref})`, ...notice(f, ref, TYPE[f.type], rows.filter(r => !['Ärende', 'Bil'].includes(r[0]))),
       text: ['Ny förfrågan från themotorsportlab.com', '', ...rows.map(r => r.join(': ')), '', 'Övrig information:', f.message || '-', '', 'Svara på det här mejlet för att kontakta avsändaren. Förfrågan finns också på themotorsportlab.com/admin.'].join('\n')});
   } catch (err) { console.error('enquiry mail failed:', err?.message); return false; }
-  try {
-    await t.sendMail({from: FROM(cfg), to: f.email, replyTo: cfg.replyTo, subject: `Your enquiry to The Motorsport Lab (${ref})`,
-      text: ['Thank you for contacting The Motorsport Lab.', '', 'Your enquiry has reached us and will be treated in confidence. We will reply personally.', '', `Reference: ${ref}`, '', 'Should you wish to add anything in the meantime, you are welcome to reply to this email.', '', 'The Motorsport Lab', 'Automotive Sourcing & Brokerage', 'https://themotorsportlab.com'].join('\n')});
-  } catch (err) { console.error('enquiry receipt failed:', err?.message); }
+  try { await t.sendMail({from: FROM(cfg), to: f.email, replyTo: cfg.replyTo, ...receipt(f, ref, at)}); }
+  catch (err) { console.error('enquiry receipt failed:', err?.message); }
   return true;
 }
 

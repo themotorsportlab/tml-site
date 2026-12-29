@@ -37,7 +37,7 @@ export async function enquiry(req, {env, stores, ip, transport, now = Date.now()
   const at = new Date(now).toISOString();
   const ref = 'E-' + at.slice(2, 10).replace(/-/g, '') + '-' + randomBytes(3).toString('hex').toUpperCase();
   await stores.enquiries.setJSON(`enq-${at}-${ref}`, {...f, ref, at});
-  return json(200, {ok: true, ref, mailed: await enquiryMails(f, ref, env, transport)});
+  return json(200, {ok: true, ref, mailed: await enquiryMails(f, ref, env, transport, now)});
 }
 
 export async function listEnquiries(store) {
