@@ -6,13 +6,13 @@ const CLOSING = '<p class="closing"><span>A considered process.</span> <span>A t
 
 const home = {
   path: '/', cls: 'is-home', opening: true, title: 'The Motorsport Lab | Automotive Sourcing & Brokerage',
-  description: 'We help collectors and specialists worldwide to find, acquire and discreetly sell rare collector, sports and competition vehicles. Based in Sweden.',
+  description: 'We help private clients, collectors and family offices to find, acquire and discreetly sell rare collector, sports and competition vehicles worldwide.',
   head: preload('hero'),
   schema: {'@context': 'https://schema.org', '@graph': [{'@type': 'WebSite', name: 'The Motorsport Lab', alternateName: ['TML', 'themotorsportlab.com'], url: SITE + '/'}, {'@type': 'Organization', name: 'The Motorsport Lab', url: SITE + '/', email: company.email, logo: SITE + '/assets/brand/icon-512.png',
     description: 'Independent international specialist in automotive sourcing and brokerage, based in Sweden.', address: {'@type': 'PostalAddress', addressCountry: 'SE'}, areaServed: 'Worldwide'}]},
   body: () => [
     hero({label: 'International sourcing &amp; brokerage', title: '<span>Exceptional</span> <span>vehicles.</span> <span class="fit">Discreetly sourced.</span>',
-      lead: 'We help collectors and specialists worldwide to find, acquire and discreetly sell rare and distinguished vehicles.', cta: button('Private Enquiry', '/private-enquiries', 'on-black'),
+      lead: 'We help private clients, collectors and family offices worldwide to find, acquire and discreetly sell rare and distinguished vehicles.', cta: button('Private Enquiry', '/private-enquiries', 'on-black'),
       image: 'hero', credit: true, alt: 'Headlamp, chrome bumper and bonnet of a classic Ferrari, seen from above'}),
     `<div class="trust"><p>Independent <i>·</i> Confidential <i>·</i> International</p><p>Based in Sweden <i>·</i> Operating worldwide</p></div>`,
     `<section class="considered"><div class="wrap split"><div class="split-a">${eyebrow('A considered approach')}<h2 class="h2">For those who value the&nbsp;exceptional.</h2></div>
@@ -38,7 +38,7 @@ const services = {
       lead: 'We act for buyers, owners and professional partners, from the first enquiry to the handover of the vehicle.',
       image: 'services', credit: true, alt: 'An endurance racing prototype leaving a corner, seen from behind, with tyre barriers beyond'}),
     editorial({id: 'vehicle-sourcing', label: '01 / Vehicle Sourcing', title: 'A pursuit defined by your requirements.',
-      body: `<p>Every search begins with a brief: the model, the specification, the history that matters and the budget. From there we search internationally: within our own private database, across the open market, through specialists and by discreet approaches to owners. A vehicle need not be advertised for us to enquire, provided its owner is willing to discuss a sale.</p>
+      body: `<p>Every search begins with a brief: the model, the specification, the history that matters and the budget. From there we search internationally: within our own database, across the open market, through specialists and by discreet approaches to owners. A vehicle need not be advertised for us to enquire, provided its owner is willing to discuss a sale.</p>
 <p>We assess each vehicle against your brief before presenting it. You see only those that merit your attention, together with any questions that remain open.</p>${link('Discuss a search', '/private-enquiries?type=looking')}`}),
     editorial({id: 'private-brokerage', cls: 'ruled', label: '02 / Private Brokerage', title: 'A discreet way to&nbsp;sell.',
       body: `<p>Not every owner wishes to advertise. Where agreed, we introduce your vehicle privately to a small number of suitable buyers, without a public listing. If a wider audience serves you better, we can prepare the presentation, manage the advertising and handle enquiries on your behalf.</p>
@@ -96,10 +96,11 @@ const about = {
     hero({cls: 'inner', label: 'About', title: '<span>Based in Sweden.</span> <span>Engaged worldwide.</span>',
       lead: 'The Motorsport Lab is an independent specialist in automotive sourcing and brokerage.',
       image: 'about', credit: true, alt: 'A lone marshal at the edge of a circuit at night, lit by the headlights of an approaching car'}),
-    editorial({label: 'The Motorsport Lab', title: 'A personal undertaking.',
-      body: `<p>The Motorsport Lab was founded by Daniel Jarenmark, who works personally with every engagement.</p>
-<p>We act for private collectors, dealers, collections and motorsport teams in the search for, and sale of, rare and sought-after vehicles. We are based in Sweden and accept engagements worldwide.</p>
-<p>A significant car deserves to be understood before it changes hands. We take an interest in its engineering, its competition history and the care it has received, because these are the details on which a good decision rests.</p>
+    editorial({label: 'The Motorsport Lab', title: 'The right car, not merely an available one.',
+      body: `<p>The Motorsport Lab is an independent sourcing and brokerage firm, founded on a lifelong interest in motorsport and in vehicles of every kind.</p>
+<p>We act for private clients, collectors and family offices, as well as dealers, collections and motorsport teams. We are based in Sweden and accept engagements worldwide.</p>
+<p>We hold no stock and have no vehicle to promote. That leaves us free to pursue each search with patience and determination, and to take the time to understand a car before we present it.</p>
+<p>A significant car deserves that attention. Its engineering, its competition history and the care it has received are the details on which a good decision rests.</p>
 <p class="signed">Daniel Jarenmark<br><span>Founder &amp; Acquisition Advisor</span></p>`,
       after: columns([
         {label: '01 / Discretion', title: 'In confidence', text: 'Enquiries, identities and vehicles are treated privately. Information is shared only as agreed.'},
