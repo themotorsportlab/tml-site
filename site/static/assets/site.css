@@ -112,11 +112,12 @@ h1 .fit{font-size:calc(56*var(--u));line-height:calc(68*var(--u));letter-spacing
 .considered .split-b{padding-top:calc(20*var(--u))}
 .considered .split-b p+p{margin-top:5px;font-size:17px}
 .considered .column p:last-child{margin-top:4px}
+.considered .split .eyebrow{letter-spacing:.17em}
 .considered .columns{margin-top:calc(51*var(--u))}
 .columns{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--line)}
 .column{padding:calc(23.5*var(--u)) 40px calc(58*var(--u)) 0}
 .column+.column{margin-left:-20px;padding-left:19px;border-left:1px solid var(--line)}
-.column h3{margin-top:calc(10*var(--u));font-size:calc(29*var(--u));line-height:calc(44*var(--u))}
+.column h3{margin-top:calc(9*var(--u));font-size:calc(29*var(--u));line-height:calc(44*var(--u))}
 .column h3 a{text-decoration:none;background:linear-gradient(currentColor,currentColor) 0 92%/0 1px no-repeat;transition:background-size .45s ease}
 @media(hover:hover){.column h3 a:hover{background-size:100% 1px}}
 .column p:last-child{margin-top:5px;max-width:322px;font-size:15.3px;line-height:25px;letter-spacing:.0195em}
@@ -273,14 +274,14 @@ mark{-webkit-box-decoration-break:clone;box-decoration-break:clone;background:va
  .split-b .closing{margin-top:34px!important;padding-top:28px}
  .contact-row{flex-direction:column;align-items:flex-start;gap:24px;margin-top:28px}
 
- .considered{padding-top:33px}
+ .considered{padding-top:33px}.considered .split .eyebrow{letter-spacing:.158em}
  .considered .h2{margin-top:13.5px;max-width:9.6em}
  .considered .split-b{padding-top:14.5px}
  .considered .split-b p+p{margin-top:30px;font-size:15.5px}
  .considered .columns{margin-top:36px;margin-bottom:20px}
  .columns{display:block;border-top:0}
  .column,.column+.column{margin:0;padding:13px 0 24px;border:0;border-top:1px solid var(--line)}
- .column h3{margin-top:8px;font-size:29px;line-height:44px}
+ .column h3{margin-top:7px;font-size:29px;line-height:44px}
  .columns .eyebrow{font-size:10.4px;letter-spacing:.115em;line-height:18px}
  .column p:last-child{max-width:34em;margin-top:2px}
  .editorial>.wrap>.columns{margin-top:48px}
