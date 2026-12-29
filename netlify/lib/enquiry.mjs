@@ -1,34 +1,41 @@
-// Project enquiries from /contact.html: stored first, then emailed, so nothing is lost if the mail server is down.
-import {FORM_SERVICES, BUDGETS} from '../../site/data.mjs';
+// Private enquiries: validated, stored, then emailed. `mailed` is true only when the mail server has accepted the message.
+import {randomBytes} from 'node:crypto';
 import {locked, failed} from './auth.mjs';
 import {enquiryMails} from './mailer.mjs';
+import {json} from './deps.mjs';
 
-const json = (status, data) => new Response(JSON.stringify(data), {status, headers: {'Content-Type': 'application/json', 'Cache-Control': 'no-store'}});
 const EMAIL = /^[^\s@<>",;]{1,64}@[^\s@<>",;]{1,190}\.[a-z]{2,}$/i;
 const line = (v, n) => String(v ?? '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, n);
 const KEY = /^enq-[0-9TZ:.-]{24}-E-[A-Z0-9-]{8,20}$/;
+const TYPES = ['looking', 'selling', 'partnership'];
 
 export async function enquiry(req, {env, stores, ip, transport, now = Date.now()}) {
   if (req.method !== 'POST') return json(405, {});
-  if (req.headers.get('origin') !== new URL(req.url).origin) return json(403, {});
-  if (await locked(stores.admin, ip, now, 'enq', 6)) return json(429, {error: 'Too many enquiries from this connection.'});
+  if (req.headers.get('origin') !== new URL(req.url).origin || !req.headers.get('content-type')?.startsWith('application/json')) return json(403, {});
+  const raw = await req.text();
+  if (raw.length > 12000) return json(413, {error: 'The enquiry is too long.'});
   let b;
-  try { b = JSON.parse((await req.text()).slice(0, 12000)); } catch { return json(400, {error: 'The form could not be read.'}); }
+  try { b = JSON.parse(raw); } catch { b = null; }
   if (!b || typeof b !== 'object') return json(400, {error: 'The form could not be read.'});
-  if (b.website) return json(200, {ok: true, ref: 'E-RECEIVED', mailed: false}); // honeypot: bots fill hidden fields
+  if (b.website) return json(200, {ok: true, ref: 'E-RECEIVED', mailed: false}); // hidden field, filled in by robots only
+  if (await locked(stores.admin, ip, now, 'enq', 6)) return json(429, {error: 'Several enquiries have already been sent from this connection.'});
   const f = {
-    name: line(b.name, 100), company: line(b.company, 120), email: line(b.email, 200), event: line(b.event, 160), location: line(b.location, 160), date: line(b.date, 80),
-    services: Array.isArray(b.services) ? FORM_SERVICES.filter(s => b.services.includes(s)) : [],
-    budget: BUDGETS.includes(b.budget) ? b.budget : BUDGETS[0],
-    description: String(b.description ?? '').replace(/\r\n?/g, '\n').replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, ' ').trim().slice(0, 4000),
+    type: TYPES.includes(b.type) ? b.type : '', name: line(b.name, 100), company: line(b.company, 120), email: line(b.email, 200), phone: line(b.phone, 40), vehicle: line(b.vehicle, 160), spec: line(b.spec, 160), price: line(b.price, 80), location: line(b.location, 160),
+    contact: b.contact === 'phone' ? 'phone' : 'email',
+    message: String(b.message ?? '').replace(/\r\n?/g, '\n').replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, ' ').trim().slice(0, 4000),
   };
-  if (!f.services.length) return json(400, {error: 'Choose at least one service.'});
-  if (!f.name) return json(400, {error: 'Enter your name.'});
-  if (!EMAIL.test(f.email)) return json(400, {error: 'Enter a valid email address.'});
-  if (f.description.length < 10) return json(400, {error: 'Describe your project in a sentence or two.'});
+  const bad = (field, error) => json(400, {field, error});
+  if (!f.type) return json(400, {error: 'Please choose the nature of your enquiry.'});
+  if (!f.name) return bad('name', 'Please enter your full name.');
+  if (!EMAIL.test(f.email)) return bad('email', 'Please enter a valid email address.');
+  if (f.contact === 'phone' && f.phone.replace(/\D/g, '').length < 5) return bad('phone', 'Please enter a telephone number, or choose email as your preferred method of contact.');
+  if (f.type !== 'partnership' && !f.vehicle) return bad('vehicle', 'Please enter the make and model.');
+  if (f.type !== 'partnership' && !f.spec) return bad('spec', 'Please enter a year or specification.');
+  if (!f.location) return bad('location', 'Please enter a country or location.');
+  if (f.type === 'partnership' && !f.message) return bad('message', 'Please add a few words about your enquiry.');
   await failed(stores.admin, ip, now, 'enq');
   const at = new Date(now).toISOString();
-  const ref = 'E-' + at.slice(2, 10).replace(/-/g, '') + '-' + Math.random().toString(36).slice(2, 7).toUpperCase().padEnd(5, '0');
+  const ref = 'E-' + at.slice(2, 10).replace(/-/g, '') + '-' + randomBytes(3).toString('hex').toUpperCase();
   await stores.enquiries.setJSON(`enq-${at}-${ref}`, {...f, ref, at});
   return json(200, {ok: true, ref, mailed: await enquiryMails(f, ref, env, transport)});
 }

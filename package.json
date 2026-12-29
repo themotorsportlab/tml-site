@@ -7,13 +7,13 @@
   },
   "scripts": {
     "build": "node site/build.mjs",
-    "dev": "node site/dev.mjs",
+    "dev": "node site/build.mjs && node site/dev.mjs",
+    "check": "node site/check.mjs",
     "test": "node --test test.mjs"
   },
   "dependencies": {
     "@netlify/blobs": "^10.0.0",
     "@simplewebauthn/server": "^13.3.3",
-    "nodemailer": "^7.0.13",
-    "stripe": "^23.4.0"
+    "nodemailer": "^7.0.13"
   }
 }

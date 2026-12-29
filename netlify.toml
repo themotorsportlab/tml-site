@@ -1,85 +1,114 @@
 [build]
-  publish = "public"
+  command = "npm test && npm run build"
+  publish = "dist"
   functions = "netlify/functions"
+
+[build.environment]
+  NODE_VERSION = "22"
 
 [functions]
   node_bundler = "esbuild"
 
+# Addresses of the former media and shop website
+[[redirects]]
+  from = "/contact"
+  to = "/private-enquiries"
+  status = 301
+[[redirects]]
+  from = "/contact.html"
+  to = "/private-enquiries"
+  status = 301
+[[redirects]]
+  from = "/privacy"
+  to = "/privacy-policy"
+  status = 301
+[[redirects]]
+  from = "/privacy.html"
+  to = "/privacy-policy"
+  status = 301
+[[redirects]]
+  from = "/refunds"
+  to = "/withdraw"
+  status = 301
+[[redirects]]
+  from = "/refunds.html"
+  to = "/withdraw"
+  status = 301
+[[redirects]]
+  from = "/commercial"
+  to = "/our-services"
+  status = 301
+[[redirects]]
+  from = "/commercial.html"
+  to = "/our-services"
+  status = 301
+[[redirects]]
+  from = "/operations"
+  to = "/our-services"
+  status = 301
+[[redirects]]
+  from = "/operations.html"
+  to = "/our-services"
+  status = 301
 [[redirects]]
   from = "/shop"
-  to = "/shop.html"
+  to = "/our-services"
+  status = 301
+[[redirects]]
+  from = "/shop.html"
+  to = "/our-services"
+  status = 301
+[[redirects]]
+  from = "/media"
+  to = "/"
+  status = 301
+[[redirects]]
+  from = "/media.html"
+  to = "/"
+  status = 301
+[[redirects]]
+  from = "/work"
+  to = "/"
+  status = 301
+[[redirects]]
+  from = "/work.html"
+  to = "/"
+  status = 301
+[[redirects]]
+  from = "/insights"
+  to = "/"
+  status = 301
+[[redirects]]
+  from = "/insights.html"
+  to = "/"
   status = 301
 [[redirects]]
   from = "/films"
-  to = "/insights.html"
+  to = "/"
   status = 301
 [[redirects]]
-  from = "/contact"
-  to = "/contact.html"
+  from = "/films.html"
+  to = "/"
+  status = 301
+[[redirects]]
+  from = "/film/*"
+  to = "/"
   status = 301
 
 [[headers]]
   for = "/*"
   [headers.values]
+    Content-Security-Policy = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; manifest-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"
+    Strict-Transport-Security = "max-age=31536000"
     X-Content-Type-Options = "nosniff"
+    X-Frame-Options = "DENY"
     Referrer-Policy = "strict-origin-when-cross-origin"
     Permissions-Policy = "camera=(), microphone=(), geolocation=()"
-
 [[headers]]
-  for = "/admin.html"
+  for = "/admin*"
   [headers.values]
     X-Robots-Tag = "noindex, nofollow"
     Cache-Control = "no-store"
-    X-Frame-Options = "DENY"
-[[redirects]]
-  from = "/terms"
-  to = "/terms.html"
-  status = 301
-[[redirects]]
-  from = "/refunds"
-  to = "/refunds.html"
-  status = 301
-[[redirects]]
-  from = "/privacy"
-  to = "/privacy.html"
-  status = 301
-[[redirects]]
-  from = "/withdraw"
-  to = "/withdraw.html"
-  status = 301
-[[redirects]]
-  from = "/admin"
-  to = "/admin.html"
-  status = 301
-[[redirects]]
-  from = "/films.html"
-  to = "/insights.html"
-  status = 301
-[[redirects]]
-  from = "/media"
-  to = "/media.html"
-  status = 301
-[[redirects]]
-  from = "/commercial"
-  to = "/commercial.html"
-  status = 301
-[[redirects]]
-  from = "/operations"
-  to = "/operations.html"
-  status = 301
-[[redirects]]
-  from = "/work"
-  to = "/work.html"
-  status = 301
-[[redirects]]
-  from = "/insights"
-  to = "/insights.html"
-  status = 301
-[[redirects]]
-  from = "/about"
-  to = "/about.html"
-  status = 301
-
 [[headers]]
   for = "/assets/fonts/*"
   [headers.values]
@@ -87,4 +116,4 @@
 [[headers]]
   for = "/assets/img/*"
   [headers.values]
-    Cache-Control = "public, max-age=604800"
+    Cache-Control = "public, max-age=2592000"
