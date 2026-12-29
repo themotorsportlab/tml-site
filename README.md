@@ -12,6 +12,7 @@ Webbplatsen themotorsportlab.com: oberoende internationell sourcing och förmedl
 | Privacy Policy och Terms | `site/content/` |
 | Sidhuvud, sidfot och återkommande delar | `site/lib.mjs` |
 | Färger, typografi och avstånd | `site/static/assets/site.css` |
+| Öppningsanimationen | `site/static/assets/intro.js` och avsnittet Opening i `site.css` |
 | Bilder | `site/static/assets/img/` (bredderna 640, 960, 1280 och största, i avif och webp) |
 | Gamla adresser | `netlify.toml` |
 

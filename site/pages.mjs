@@ -5,7 +5,7 @@ import {hero, editorial, columns, enquire, button, link, eyebrow, preload, compa
 const CLOSING = '<p class="closing"><span>A considered process.</span> <span>A transparent arrangement.</span> <span>A personal commitment to every acquisition.</span></p>';
 
 const home = {
-  path: '/', cls: 'is-home', title: 'The Motorsport Lab | Automotive Sourcing & Brokerage',
+  path: '/', cls: 'is-home', opening: true, title: 'The Motorsport Lab | Automotive Sourcing & Brokerage',
   description: 'Independent international sourcing and brokerage of distinguished collector, sports and competition vehicles. Based in Sweden, operating worldwide.',
   head: preload('hero'),
   schema: {'@context': 'https://schema.org', '@type': 'Organization', name: 'The Motorsport Lab', url: SITE + '/', email: company.email, logo: SITE + '/assets/brand/icon-512.png',

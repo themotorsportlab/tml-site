@@ -341,6 +341,26 @@ mark{-webkit-box-decoration-break:clone;box-decoration-break:clone;background:va
 }
 @media(max-width:374px){.home .logo{width:196px}.home{margin-top:20px}.hero .eyebrow{letter-spacing:.09em}}
 
+/* Opening of the front page: shown only while .opening is set by intro.js */
+.door{display:none}
+.opening .door{display:flex;position:fixed;inset:0;z-index:50;align-items:center;justify-content:center;background:var(--black);cursor:pointer;animation:door-lift 1.25s cubic-bezier(.76,0,.18,1) 1.75s both;will-change:transform}
+.door::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;background:var(--white);transform:scaleX(0);animation:door-light .85s cubic-bezier(.3,0,.2,1) .95s both}
+.door i{position:absolute;left:0;right:0;height:1px;background:var(--text);opacity:0;animation:door-seam 1s ease .25s both}
+.door i:nth-child(1){top:20%}.door i:nth-child(2){top:40%}.door i:nth-child(3){top:60%}.door i:nth-child(4){top:80%}
+.door .logo{position:relative;width:min(64vw,340px);opacity:0;animation:door-mark .9s ease .2s both}
+.opening .hero-image picture{position:absolute;inset:0;animation:hero-settle 2.6s cubic-bezier(.2,.6,.2,1) 1.75s both;transform-origin:60% 60%}
+.opening .hero-text>*{animation:hero-rise .9s cubic-bezier(.2,.6,.2,1) 2.35s both}
+.opening .hero-text>:nth-child(2){animation-delay:2.45s}.opening .hero-text>:nth-child(3){animation-delay:2.6s}.opening .hero-text>:nth-child(4){animation-delay:2.72s}
+.opening-now .door{animation:door-lift-now .6s cubic-bezier(.6,0,.2,1) both}
+.opening-now .hero-image picture,.opening-now .hero-text>*{animation:none}
+@keyframes door-lift{to{transform:translateY(-101%)}}
+@keyframes door-lift-now{to{transform:translateY(-101%)}}
+@keyframes door-light{to{transform:none}}
+@keyframes door-seam{to{opacity:.55}}
+@keyframes door-mark{to{opacity:1}}
+@keyframes hero-settle{from{transform:scale(1.07)}}
+@keyframes hero-rise{from{opacity:0;transform:translateY(16px)}}
+
 /* Admin */
 .admin{max-width:820px;margin:0 auto;padding:36px 24px 80px}
 .admin .logo{width:225px}

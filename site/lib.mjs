@@ -64,7 +64,10 @@ const footer = path => `<footer class="footer"><div class="wrap footer-grid">
 <div class="footer-contact"><a class="mail" href="mailto:${company.email}">${company.email}</a></div>
 </div><div class="wrap footer-base"><p>&copy; ${new Date().getUTCFullYear()} The Motorsport Lab</p><p><a href="/privacy-policy"${cur('/privacy-policy', path)}>Privacy Policy</a><a href="/terms"${cur('/terms', path)}>Terms</a></p></div></footer>`;
 
-export function page({path, title, description, body, head = '', scripts = [], index = true, cls = '', image = '/assets/brand/og.jpg', schema = null}) {
+// The opening of the front page: a garage door with the wordmark, light beneath it, that lifts to show the car.
+const door = `<div class="door" aria-hidden="true"><i></i><i></i><i></i><i></i>${logo('white')}</div>\n`;
+
+export function page({path, title, description, body, head = '', scripts = [], opening = false, index = true, cls = '', image = '/assets/brand/og.jpg', schema = null}) {
   const url = SITE + (path === '/' ? '/' : path), full = path === '/' ? title : `${title} | The Motorsport Lab`;
   return `<!doctype html>
 <html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -77,11 +80,11 @@ export function page({path, title, description, body, head = '', scripts = [], i
 <meta name="twitter:card" content="summary_large_image"><meta name="theme-color" content="#ffffff"><meta name="color-scheme" content="light">
 <link rel="icon" href="/favicon.ico" sizes="32x32"><link rel="icon" href="/assets/brand/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/assets/brand/apple-touch-icon.png"><link rel="manifest" href="/site.webmanifest">
 <link rel="preload" href="/assets/fonts/bodoni-moda-400.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/assets/fonts/dm-sans-400.woff2" as="font" type="font/woff2" crossorigin>
-${head}<link rel="stylesheet" href="/assets/site.css">${schema ? `
+${head}${opening ? '<script src="/assets/intro.js"></script>' : ''}<link rel="stylesheet" href="/assets/site.css">${schema ? `
 <script type="application/ld+json">${JSON.stringify(schema).replace(/</g, '\\u003c')}</script>` : ''}
 <script src="/assets/site.js" defer></script>${scripts.map(s => `<script src="${s}" defer></script>`).join('')}
 </head><body class="${cls}">
-${header(path)}
+${opening ? door : ''}${header(path)}
 <main id="main" tabindex="-1">
 ${body}
 </main>
