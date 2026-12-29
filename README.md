@@ -18,6 +18,8 @@ Webbplatsen themotorsportlab.com: oberoende internationell sourcing och förmedl
 ## Förfrågningar
 Formuläret på `/private-enquiries` sparar förfrågan i Netlify Blobs och mejlar den till daniel@themotorsportlab.com. Besökaren får en bekräftelse först när mejlservern har tagit emot mejlet. Förfrågningar kan läsas och raderas på `/admin`, där det också finns en knapp för testmejl.
 
+Mejlens utseende och text finns i `netlify/lib/email.mjs`. Bilden överst i kundmejlet är inbakad i `netlify/lib/email-images.mjs`.
+
 Miljövariabler i Netlify: `ADMIN_PASSWORD`, `SMTP_USER`, `SMTP_PASS` och valfritt `ENQUIRY_NOTIFY`. Variablerna för Stripe används inte längre.
 
 TML Broker-appen och dess databas är helt separata och får aldrig kopplas till det här projektet.

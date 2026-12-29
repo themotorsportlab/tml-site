@@ -42,6 +42,13 @@ test('other origins, robots and repeated submissions are refused', async () => {
   const d = setup(); const j = await (await enquiry(post('/api/enquiry', {...valid, website: 'x'}), d)).json(); assert.equal(j.mailed, false); assert.equal(d.sent.length, 0);
   let last; for (let i = 0; i < 7; i++) last = await enquiry(post('/api/enquiry', valid), d); assert.equal(last.status, 429);
 });
+test('the receipt repeats no free text and the notification escapes it', async () => {
+  const d = setup(); await enquiry(post('/api/enquiry', {...valid, name: 'Win at evil.com now', vehicle: '<b>GT</b>', message: '<img src=x>\nHello'}), d);
+  const [note, rec] = d.sent; assert.ok(!/evil|<b>GT|img src=x|Switzerland/.test(rec.html + rec.text)); assert.ok(rec.html.includes('Good day,'));
+  assert.ok(!note.html.includes('<b>GT') && !note.html.includes('<img src=x>') && note.html.includes('&lt;b&gt;GT'));
+  for (const m of d.sent) { assert.deepEqual([...m.html.matchAll(/cid:([^"]+)/g)].map(x => x[1]), m.attachments.map(a => a.cid)); assert.ok(m.attachments.every(a => a.content.length > 1000)); assert.ok(m.text && m.html.length < 90000); }
+  const e = setup(); await enquiry(post('/api/enquiry', valid), e); assert.ok(e.sent[1].html.includes('Dear Anna Example,')); assert.ok(e.sent[1].html.includes('Acquisition of a vehicle'));
+});
 test('email headers cannot be injected through the form', async () => {
   const d = setup(); await enquiry(post('/api/enquiry', {...valid, vehicle: 'A\r\nBcc: x@example.com'}), d);
   assert.ok(!/[\r\n]/.test(d.sent[0].subject));
