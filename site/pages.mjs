@@ -8,8 +8,8 @@ const home = {
   path: '/', cls: 'is-home', opening: true, title: 'The Motorsport Lab | Automotive Sourcing & Brokerage',
   description: 'Independent international sourcing and brokerage of distinguished collector, sports and competition vehicles. Based in Sweden, operating worldwide.',
   head: preload('hero'),
-  schema: {'@context': 'https://schema.org', '@type': 'Organization', name: 'The Motorsport Lab', url: SITE + '/', email: company.email, logo: SITE + '/assets/brand/icon-512.png',
-    description: 'Independent international specialist in automotive sourcing and brokerage, based in Sweden.', address: {'@type': 'PostalAddress', addressCountry: 'SE'}, areaServed: 'Worldwide'},
+  schema: {'@context': 'https://schema.org', '@graph': [{'@type': 'WebSite', name: 'The Motorsport Lab', alternateName: ['TML', 'themotorsportlab.com'], url: SITE + '/'}, {'@type': 'Organization', name: 'The Motorsport Lab', url: SITE + '/', email: company.email, logo: SITE + '/assets/brand/icon-512.png',
+    description: 'Independent international specialist in automotive sourcing and brokerage, based in Sweden.', address: {'@type': 'PostalAddress', addressCountry: 'SE'}, areaServed: 'Worldwide'}]},
   body: () => [
     hero({label: 'Independent automotive advisory', title: '<span>Exceptional</span> <span>vehicles.</span> <span class="fit">Discreetly sourced.</span>',
       lead: 'International sourcing and brokerage of distinguished collector, sports and competition vehicles.', cta: button('Private Enquiry', '/private-enquiries', 'on-black'),
