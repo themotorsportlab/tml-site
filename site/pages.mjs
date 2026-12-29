@@ -13,7 +13,7 @@ const home = {
   body: () => [
     hero({label: 'Independent automotive advisory', title: '<span>Exceptional</span> <span>vehicles.</span> <span class="fit">Discreetly sourced.</span>',
       lead: 'International sourcing and brokerage of distinguished collector, sports and competition vehicles.', cta: button('Private Enquiry', '/private-enquiries', 'on-black'),
-      image: 'hero', alt: 'A dark classic sports coupé standing in a stone courtyard building, seen from the rear three-quarter'}),
+      image: 'hero', credit: true, alt: 'Headlamp, chrome bumper and bonnet of a classic Ferrari, seen from above'}),
     `<div class="trust"><p>Independent <i>·</i> Confidential <i>·</i> International</p><p>Based in Sweden <i>·</i> Operating worldwide</p></div>`,
     // The narrow layout carries the shorter wording of the mobile reference.
     `<section class="considered"><div class="wrap split"><div class="split-a">${eyebrow('A considered approach')}<h2 class="h2">For those who value the&nbsp;exceptional.</h2></div>

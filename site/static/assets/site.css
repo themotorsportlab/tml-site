@@ -71,6 +71,7 @@ h1 .fit{font-size:calc(56*var(--u));line-height:calc(68*var(--u));letter-spacing
 .hero-image{position:relative;overflow:hidden;background:#111}
 .hero-image picture,.hero-image img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .hero-image figcaption{position:absolute;left:calc(100% - 275*var(--u));bottom:16px;font-size:9.6px;line-height:14px;letter-spacing:.135em;text-transform:uppercase;color:var(--white);white-space:nowrap}
+.is-home .hero-image figcaption{left:calc(32*var(--u))}
 .hero-image figcaption a{text-decoration:none}
 .hero-image figcaption a:hover{text-decoration:underline}
 .hero.inner{min-height:calc(480*var(--u))}
@@ -252,6 +253,7 @@ mark{-webkit-box-decoration-break:clone;box-decoration-break:clone;background:va
  .hero .btn{width:241px;margin-top:23px;padding-top:13px}
  .hero-image{aspect-ratio:430/295;max-height:560px;width:100%}
  .hero-image figcaption{left:auto;right:92px;bottom:12px;font-size:7.6px;letter-spacing:.12em}
+ .is-home .hero-image figcaption{left:28px;right:auto}
  .hero.inner{min-height:0}
  .hero.inner .hero-image figcaption{right:23px}
  .hero.inner .hero-text{padding:36.5px 28px 44px}
