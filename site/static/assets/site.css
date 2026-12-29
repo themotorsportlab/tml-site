@@ -132,11 +132,14 @@ h1 .fit{font-size:calc(56*var(--u));line-height:calc(68*var(--u));letter-spacing
 .masthead .split-b{padding-top:calc(46*var(--u));max-width:560px}
 .masthead .btn{margin-top:36px}
 
-/* Six stages */
+/* Seven stages */
 .steps{padding:calc(72*var(--u)) 0 calc(96*var(--u))}
 .steps ol{list-style:none}
 .steps li{display:grid;grid-template-columns:calc(92*var(--u)) calc(512*var(--u)) minmax(0,640px);align-items:baseline;padding:calc(34*var(--u)) 0 calc(36*var(--u));border-top:1px solid var(--line)}
 .steps li:first-child{border-top:0}
+.steps-note{padding-top:calc(34*var(--u));border-top:1px solid var(--line);font-size:16px;line-height:26px;color:var(--muted)}
+.split-b p.signed{margin-top:32px;padding-top:24px;border-top:1px solid var(--line)}
+.signed span{color:var(--muted);font-size:.9em}
 .steps h3{font-size:calc(34*var(--u));line-height:1.2;padding-right:32px}
 .steps li div p{font-size:16px;line-height:26px;color:var(--muted)}
 .steps li div .step-lead{font-size:18px;line-height:28px;color:var(--black);margin-bottom:6px}
@@ -245,14 +248,14 @@ mark{-webkit-box-decoration-break:clone;box-decoration-break:clone;background:va
  .hero{display:block;min-height:0}
  .hero-text{padding:36.5px 28px 18px}
  .btn{padding-top:13px}
- .hero .eyebrow{font-size:10.1px;letter-spacing:.129em}
+ .hero .eyebrow{font-size:11px;letter-spacing:.12em}
  .hero h1{margin-top:21.5px}
  .hero h1,.masthead h1{font-size:calc(49*var(--m));line-height:calc(55.5*var(--m))}
  h1 .fit{font-size:calc(42.4*var(--m));line-height:calc(52*var(--m));letter-spacing:-.004em}
  .lead{margin-top:21.5px;max-width:23.5em;font-size:15.5px;line-height:24px;letter-spacing:.015em}
  .hero .btn{width:241px;margin-top:23px;padding-top:13px}
  .hero-image{aspect-ratio:430/295;max-height:560px;width:100%}
- .hero-image figcaption{left:auto;right:92px;bottom:12px;font-size:7.6px;letter-spacing:.12em}
+ .hero-image figcaption{left:auto;right:92px;bottom:12px;font-size:9px;letter-spacing:.1em}
  .is-home .hero-image figcaption{left:28px;right:auto}
  .hero.inner{min-height:0}
  .hero.inner .hero-image figcaption{right:23px}
@@ -260,11 +263,11 @@ mark{-webkit-box-decoration-break:clone;box-decoration-break:clone;background:va
  .hero.inner h1{font-size:calc(38*var(--m));line-height:calc(45*var(--m))}
  .hero.inner .lead{margin-top:18px}
 
- .trust{height:48px;padding-left:24px;font-size:10px}
+ .trust{height:48px;padding-left:24px;font-size:11px;letter-spacing:.09em}
  .trust p:first-child{display:none}
  .trust p:last-child{padding-top:17px;letter-spacing:.074em}
 
- .eyebrow{font-size:10px;letter-spacing:.158em}
+ .eyebrow{font-size:11px;letter-spacing:.14em}
  .h2{font-size:clamp(33px,38.4px*(100vw/430px),52px);font-size:calc(38.4*var(--m));line-height:calc(45.5*var(--m));letter-spacing:-.016em}
  .h3{font-size:calc(29*var(--m));line-height:1.22}
  .split-b p{font-size:15.5px;line-height:25px;letter-spacing:.016em}
@@ -283,8 +286,8 @@ mark{-webkit-box-decoration-break:clone;box-decoration-break:clone;background:va
  .considered .columns{margin-top:36px;margin-bottom:20px}
  .columns{display:block;border-top:0}
  .column,.column+.column{margin:0;padding:13px 0 24px;border:0;border-top:1px solid var(--line)}
- .column h3{margin-top:7px;font-size:29px;line-height:44px}
- .columns .eyebrow{font-size:10.4px;letter-spacing:.115em;line-height:18px}
+ .column h3{margin-top:10px;font-size:29px;line-height:36px;padding-bottom:5px}
+ .columns .eyebrow{font-size:11px;letter-spacing:.115em;line-height:18px}
  .column p:last-child{max-width:34em;margin-top:2px}
  .editorial>.wrap>.columns{margin-top:48px}
  .editorial:has(.columns.text){padding-bottom:36px}
@@ -327,10 +330,8 @@ mark{-webkit-box-decoration-break:clone;box-decoration-break:clone;background:va
  .footer-base a:first-child{margin-left:0}
  .footer-base a{margin-left:24px}
 }
-/* Phones: the shorter wording and title-only services of the mobile reference */
+/* Phones */
 @media(max-width:599px){
- .is-home .wide{display:none}
- .services p:last-child{display:none}
  .fields{grid-template-columns:minmax(0,1fr)}
 }
 @media(min-width:600px) and (max-width:999px){
