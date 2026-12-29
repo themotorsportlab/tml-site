@@ -10,7 +10,7 @@
   "approved": {
     "privacyPolicy": false,
     "terms": false,
-    "heroImageRights": false
+    "heroImageRights": true
   },
   "publishedWithOpenItems": "2026-12-29"
 }

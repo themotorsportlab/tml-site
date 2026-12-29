@@ -3,7 +3,7 @@
 Webbplatsen themotorsportlab.com: oberoende internationell sourcing och förmedling av fordon. Statiska sidor, självhostade typsnitt och två små serverfunktioner för formulär. Inga tredjepartstjänster i webbläsaren.
 
 ## Innan publicering
-`site/company.json` innehåller allt som måste bekräftas: företagsnamn, organisationsnummer, postadress, godkänd Privacy Policy, godkända Terms och rätten till hero-bilden. Förhandsvisningar byggs alltid, men den publika versionen stoppas tills allt är ifyllt. `npm run check` visar vad som återstår. Sätt `registrationNumber` till `false` om numret inte ska visas.
+`site/company.json` innehåller allt som måste bekräftas: företagsnamn, organisationsnummer, postadress, godkänd Privacy Policy och godkända Terms. Hero-bilden är AI-genererad av ägaren i ChatGPT, vilket anges i Terms. Förhandsvisningar byggs alltid, men den publika versionen stoppas tills allt är ifyllt. `npm run check` visar vad som återstår. Sätt `registrationNumber` till `false` om numret inte ska visas.
 
 ## Ändra innehåll
 | Vad | Var |
