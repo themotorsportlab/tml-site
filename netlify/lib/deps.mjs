@@ -1,15 +1,6 @@
-import Stripe from 'stripe';
 import {getStore} from '@netlify/blobs';
-import {load} from './content.mjs';
-const env = process.env;
 const lazy = name => { let s; return () => (s ??= getStore({name, consistency: 'strong'})); };
-const payments = lazy('tml-payments'), content = lazy('tml-content'), media = lazy('tml-media'), admin = lazy('tml-admin'), stats = lazy('tml-stats'), subs = lazy('tml-subs'), enquiries = lazy('tml-enquiries');
-export const deps = (context = {}) => ({
-  env,
-  ip: context.ip,
-  country: context.geo?.country?.code,
-  get stripe() { return new Stripe((env.STRIPE_SECRET_KEY || '').trim(), {maxNetworkRetries: 2}); },
-  get store() { return payments(); },
-  content: () => load(content()),
-  stores: {get content() { return content(); }, get media() { return media(); }, get admin() { return admin(); }, get payments() { return payments(); }, get stats() { return stats(); }, get subs() { return subs(); }, get enquiries() { return enquiries(); }},
-});
+// The website reads and writes only its own stores. The internal TML Broker app and its database are never referenced here.
+const admin = lazy('tml-admin'), enquiries = lazy('tml-enquiries'), payments = lazy('tml-payments'), subs = lazy('tml-subs');
+export const deps = (context = {}) => ({env: process.env, ip: context.ip, stores: {get admin() { return admin(); }, get enquiries() { return enquiries(); }, get payments() { return payments(); }, get subs() { return subs(); }}});
+export const json = (status, data, headers = {}) => new Response(JSON.stringify(data), {status, headers: {'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...headers}});

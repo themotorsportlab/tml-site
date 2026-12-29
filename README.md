@@ -1,58 +1,31 @@
 # The Motorsport Lab
 
-Webbplats med filmer från YouTube, en studiobutik med Stripe-betalning i 8 valutor och en adminpanel som fungerar i mobilen.
+Webbplatsen themotorsportlab.com: oberoende internationell sourcing och förmedling av fordon. Statiska sidor, självhostade typsnitt och två små serverfunktioner för formulär. Inga tredjepartstjänster i webbläsaren.
 
-## Adminpanelen: themotorsportlab.com/admin
-Logga in med lösenordet i `ADMIN_PASSWORD`. Där kan du:
+## Innan publicering
+`site/company.json` innehåller allt som måste bekräftas: företagsnamn, organisationsnummer, postadress, godkänd Privacy Policy, godkända Terms och rätten till hero-bilden. Förhandsvisningar byggs alltid, men den publika versionen stoppas tills allt är ifyllt. `npm run check` visar vad som återstår. Sätt `registrationNumber` till `false` om numret inte ska visas.
 
-- **Filmer:** Lägga till en film genom att klistra in YouTube-länken (Shorts fungerar också). Du kan ändra titel, kategori och ordning, och ladda upp en egen omslagsbild. Filmer utan länk visas inte på sidan.
-- **Tjänster och priser:** Ändra namn, text, bild och typ (kortbetalning, månadspris eller offert). Priserna anges per valuta, och knappen ”Räkna från EUR” fyller i alla valutor åt dig.
-- **Kampanjer:** Lägg en rea på hela sortimentet, med namn, procent och datum. En röd banderoll visas då på sidan. Här skapar du också rabattkoder, med procent, datum och maxantal användningar.
-- **Rea per tjänst:** Under Tjänster anger du procent och datum. Om både rea och kampanj gäller räknas den största rabatten, och en rabattkod dras utöver det.
-- **Kategorier:** Under varje tjänst anger du vilka kategorier den visas i, till exempel `Sim racing, Graphics`. Skriv ett nytt namn för att skapa en ny kategori. Länka direkt till en kategori med till exempel `/shop.html#sim-racing`.
-- **Undanta från kampanjer:** Slå på reglaget på en tjänst som alltid ska säljas till ordinarie pris. Tjänstens egen rea och rabattkoder gäller ändå.
-- **Priser** kan ha decimaler, till exempel 99,90.
-- **Inställningar:** Ändra e-postadress, sociala länkar, texter och växelkurser.
-
-Ändringar syns på sidan så fort du tryckt på **Spara**. Kassan tar alltid exakt de priser som är sparade.
-
-- **Förfrågningar:** Läs, besvara och ta bort projektförfrågningar från kontaktformuläret. De mejlas också till info@.
-
-## Sidorna och divisionerna
-Sidorna byggs från `site/data.mjs` (divisioner, tjänster, tillgänglighet, bildkrediter) och `site/build.mjs` (sidornas uppbyggnad och texter). Ändra inte HTML-filerna i `public/` direkt, utom `admin.html`.
-
-- **Ny tjänst eller ny status:** ändra listan `services` i `site/data.mjs`. Status är `now` (Available now), `ask` (By agreement) eller `dev` (In development).
-- **Ny division:** lägg till ett block i `DIVISIONS` och bilderna `public/assets/img/<id>-960.webp` och `-2000.webp`. Meny, sidfot, egen sida och sitemap följer med. Lägg till ett formulärval i `FORM_SERVICES` och en sektion på startsidan.
-- Kör sedan `npm run build` och `npm test`, och spara de ändrade filerna i git.
-- `npm run dev` visar sidan lokalt på http://localhost:8888 utan riktiga betalningar eller mejl.
-
-## Inställningar i Netlify (Project configuration → Environment variables)
-| Variabel | Värde |
+## Ändra innehåll
+| Vad | Var |
 |---|---|
-| `ADMIN_PASSWORD` | Ditt adminlösenord, minst 10 tecken |
-| `STRIPE_MODE` | `test` (byt till `live` när du ska ta riktiga betalningar) |
-| `STRIPE_SECRET_KEY` | `sk_test_…` från Stripe → Developers → API keys |
-| `STRIPE_PUBLISHABLE_KEY` | `pk_test_…` |
-| `STRIPE_WEBHOOK_SECRET` | Valfritt: `whsec_…` om du lägger till en webhook (se nedan) |
-| `TAX_MODE` | `none`, eller `automatic` om du använder Stripe Tax |
+| Texter på sidorna | `site/pages.mjs` |
+| Privacy Policy och Terms | `site/content/` |
+| Sidhuvud, sidfot och återkommande delar | `site/lib.mjs` |
+| Färger, typografi och avstånd | `site/static/assets/site.css` |
+| Bilder | `site/static/assets/img/` (bredderna 640, 960, 1280 och största, i avif och webp) |
+| Gamla adresser | `netlify.toml` |
 
-Efter en ändring: öppna **Deploys** och välj **Trigger deploy**.
+## Förfrågningar
+Formuläret på `/private-enquiries` sparar förfrågan i Netlify Blobs och mejlar den till daniel@themotorsportlab.com. Besökaren får en bekräftelse först när mejlservern har tagit emot mejlet. Förfrågningar kan läsas och raderas på `/admin`, där det också finns en knapp för testmejl.
 
-## Stripe-webhook (valfritt)
-Sidan frågar Stripe direkt om en betalning har gått igenom, så webhooken behövs inte. Den gör att betalningar registreras även om kunden stänger fönstret direkt efter köpet.
-1. Gå till Stripe och välj **Developers**, **Webhooks** och **Add endpoint**.
-2. Fyll i URL:en `https://DIN-ADRESS/api/webhook`.
-3. Välj händelserna `checkout.session.completed` och `checkout.session.async_payment_succeeded`.
-4. Kopiera **Signing secret** och lägg in den som `STRIPE_WEBHOOK_SECRET`.
+Miljövariabler i Netlify: `ADMIN_PASSWORD`, `SMTP_USER`, `SMTP_PASS` och valfritt `ENQUIRY_NOTIFY`. Variablerna för Stripe används inte längre.
 
-Testkort: `4242 4242 4242 4242`. Kort som nekas: `4000 0000 0000 0002`.
+TML Broker-appen och dess databas är helt separata och får aldrig kopplas till det här projektet.
 
-## Innan du tar riktiga betalningar
-- **Moms:** Kontrollera den med din revisor eller Skatteverket. Priserna hanteras som priser inklusive moms.
-- **Kvitton:** Slå på e-postkvitton i Stripe under **Settings**, **Customer emails**.
-- **Liveläge:** Byt till live-nycklar, skapa en ny webhook i live-läge och sätt `STRIPE_MODE=live`.
+## Tidigare webbplats
+Mediasajten med webbshop finns i grenen `archive/media-studio-2026-12`. Order, prenumeranter och tidigare förfrågningar ligger orörda i Netlify Blobs. `/withdraw` finns kvar för kunder som köpt i webbshoppen och har ångerrätt.
 
 ## För utvecklare
-`npm test` kör testerna. Innehållet sparas i Netlify Blobs, med `public/content.json` som startinnehåll. Ändringar i `content.json` når därför inte den publicerade sidan.
-Nya tjänster och frågor som ska läggas till via en deploy skrivs som en ny omgång i `netlify/lib/additions.mjs`. Varje omgång läggs in en gång och skriver aldrig över det som sparats i admin.
-Serverkoden ligger i `netlify/lib/`, och funktionerna i `netlify/functions/` är tunna skal runt den.
+`npm run dev` bygger och visar sidan på http://localhost:8888 utan att skicka mejl. `npm test` kör testerna, som också körs före varje bygge i Netlify.
+
+Typsnitt: Bodoni Moda och DM Sans, SIL Open Font License. Bilderna på Our Services och About: Mickael Le Rouzic, CC BY 2.0.
