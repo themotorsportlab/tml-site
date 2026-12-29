@@ -15,13 +15,15 @@ export const button = (label, href, cls = '') => `<a class="btn ${cls}" href="${
 export const link = (label, href) => `<a class="textlink" href="${href}"><span>${label}</span>${arrow}</a>`;
 export const eyebrow = (text, tag = 'p') => `<${tag} class="eyebrow">${text}</${tag}>`;
 
-const SIZES = {hero: [[640, 960, 1280, 1672], 1136], services: [[640, 960, 1280, 2000], 1317], about: [[640, 960, 1280, 2000], 1159]};
-export function picture(name, alt, {eager = false, sizes = '(min-width:1000px) 58vw, 100vw'} = {}) {
+// Widths, height of the largest, and the width shown. The home photograph is wider than its frame, so it is drawn wider than the column.
+const COLUMN = '(min-width:1000px) 58vw, 100vw';
+const SIZES = {hero: [[640, 960, 1280, 1920, 2560], 1440, '(min-width:1000px) 71vw, 122vw'], services: [[640, 960, 1280, 2000], 1317, COLUMN], about: [[640, 960, 1280, 2000], 1159, COLUMN]};
+export function picture(name, alt, {eager = false, sizes = SIZES[name][2]} = {}) {
   const [widths, h] = SIZES[name], max = widths.at(-1);
   const set = ext => widths.map(w => `/assets/img/${name}-${w}.${ext} ${w}w`).join(', ');
   return `<picture><source type="image/avif" srcset="${set('avif')}" sizes="${sizes}"><source type="image/webp" srcset="${set('webp')}" sizes="${sizes}"><img src="/assets/img/${name}-${max}.jpg" width="${max}" height="${h}" alt="${esc(alt)}" ${eager ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async"></picture>`;
 }
-export const preload = name => `<link rel="preload" as="image" type="image/avif" imagesrcset="${SIZES[name][0].map(w => `/assets/img/${name}-${w}.avif ${w}w`).join(', ')}" imagesizes="(min-width:1000px) 58vw, 100vw" fetchpriority="high">`;
+export const preload = name => `<link rel="preload" as="image" type="image/avif" imagesrcset="${SIZES[name][0].map(w => `/assets/img/${name}-${w}.avif ${w}w`).join(', ')}" imagesizes="${SIZES[name][2]}" fetchpriority="high">`;
 
 // Black panel and photograph, the opening composition of the design reference.
 export const hero = ({label, title, lead, cta = '', image, alt, credit = '', cls = ''}) => `<section class="hero ${cls}">
