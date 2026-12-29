@@ -152,7 +152,7 @@ const details = () => {
   const row = (label, value, what) => value === false ? '' : value ? label + esc(value) : live ? '' : label + missing(what);
   return `<p>${[company.legalName ? `${esc(company.legalName)}, trading as The Motorsport Lab` : live ? 'The Motorsport Lab, Sweden' : `${missing('registered company name')}, trading as The Motorsport Lab`,
     row('Registration number: ', company.registrationNumber, 'registration number'), company.vatNumber && `VAT number: ${esc(company.vatNumber)}`, row('Address: ', company.postalAddress, 'postal address'),
-    `Email: <a href="mailto:${company.email}">${company.email}</a>`].filter(Boolean).join('<br>')}</p>`;
+    `Email: <a href="mailto:${company.legalEmail}">${company.legalEmail}</a>`].filter(Boolean).join('<br>')}</p>`;
 };
 const legal = (file, approved) => readFileSync(new URL(`./content/${file}.html`, import.meta.url), 'utf8').replace(/\{\{company\}\}/g, details).replace(/<li>[^<{]*\{\{confirm:[^}]+\}\}<\/li>\n?/g, m => approved || live ? '' : m).replace(/ ?\{\{confirm:([^}]+)\}\}/g, (m, t) => approved || live ? '' : ' ' + missing(t));
 const legalPage = (title, file, approved) => `<section class="legal"><div class="wrap split"><div class="split-a">${eyebrow('The Motorsport Lab')}<h1 class="h2">${title}</h1>${approved || live ? '' : '<p class="notice">Draft for review. Not yet approved for publication.</p>'}</div><div class="split-b prose">${legal(file, approved)}</div></div></section>`;
