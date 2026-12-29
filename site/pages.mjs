@@ -6,67 +6,68 @@ const CLOSING = '<p class="closing"><span>A considered process.</span> <span>A t
 
 const home = {
   path: '/', cls: 'is-home', opening: true, title: 'The Motorsport Lab | Automotive Sourcing & Brokerage',
-  description: 'Independent international sourcing and brokerage of distinguished collector, sports and competition vehicles. Based in Sweden, operating worldwide.',
+  description: 'We help collectors and specialists worldwide to find, acquire and discreetly sell rare collector, sports and competition vehicles. Based in Sweden.',
   head: preload('hero'),
   schema: {'@context': 'https://schema.org', '@graph': [{'@type': 'WebSite', name: 'The Motorsport Lab', alternateName: ['TML', 'themotorsportlab.com'], url: SITE + '/'}, {'@type': 'Organization', name: 'The Motorsport Lab', url: SITE + '/', email: company.email, logo: SITE + '/assets/brand/icon-512.png',
     description: 'Independent international specialist in automotive sourcing and brokerage, based in Sweden.', address: {'@type': 'PostalAddress', addressCountry: 'SE'}, areaServed: 'Worldwide'}]},
   body: () => [
-    hero({label: 'Independent automotive advisory', title: '<span>Exceptional</span> <span>vehicles.</span> <span class="fit">Discreetly sourced.</span>',
-      lead: 'International sourcing and brokerage of distinguished collector, sports and competition vehicles.', cta: button('Private Enquiry', '/private-enquiries', 'on-black'),
+    hero({label: 'International sourcing &amp; brokerage', title: '<span>Exceptional</span> <span>vehicles.</span> <span class="fit">Discreetly sourced.</span>',
+      lead: 'We help collectors and specialists worldwide to find, acquire and discreetly sell rare and distinguished vehicles.', cta: button('Private Enquiry', '/private-enquiries', 'on-black'),
       image: 'hero', credit: true, alt: 'Headlamp, chrome bumper and bonnet of a classic Ferrari, seen from above'}),
     `<div class="trust"><p>Independent <i>·</i> Confidential <i>·</i> International</p><p>Based in Sweden <i>·</i> Operating worldwide</p></div>`,
-    // The narrow layout carries the shorter wording of the mobile reference.
     `<section class="considered"><div class="wrap split"><div class="split-a">${eyebrow('A considered approach')}<h2 class="h2">For those who value the&nbsp;exceptional.</h2></div>
-<div class="split-b"><p>We <span class="wide">work with private collectors and automotive specialists to </span>identify opportunities, approach owners discreetly and facilitate transactions with care.</p><p>The purchase price is <span class="wide">always </span>settled directly between buyer and seller.</p></div></div>
+<div class="split-b"><p>From historically significant collector cars to hypercars and competition cars, we search internationally, approach owners discreetly and bring the right parties together.</p><p>We hold no stock. Every engagement begins with the client.</p></div></div>
 ${columns([
-    {label: '01 / Acquisition', title: 'Vehicle sourcing', href: '/our-services#vehicle-sourcing', text: 'Tailored searches for specific models, rare examples and off-market opportunities.'},
-    {label: '02 / Representation', title: 'Private brokerage', href: '/our-services#private-brokerage', text: 'Discreet introductions, negotiations and assistance throughout the transaction.'},
-    {label: '03 / Due diligence', title: 'Vehicle documentation', href: '/our-services#vehicle-documentation', text: 'Visual documentation and independent inspections by arrangement.'},
+    {label: 'For buyers', title: 'Vehicle sourcing', href: '/our-services#vehicle-sourcing', text: 'An international search for a specific vehicle, including those not publicly offered.'},
+    {label: 'For owners', title: 'Private brokerage', href: '/our-services#private-brokerage', text: 'A discreet sale through considered introductions, without public advertising where agreed.'},
+    {label: 'For both', title: 'Documentation and support', href: '/our-services#vehicle-documentation', text: 'Visual documentation, review of available records and assistance through to completion.'},
   ], 'services')}</section>`,
-    editorial({cls: 'black independence', label: 'Independence by design', title: 'An independent approach to exceptional acquisitions.',
-      body: `<p>At The Motorsport Lab, every engagement begins with a client’s individual requirements. We identify compelling opportunities, approach owners discreetly and coordinate the process from initial enquiry through to completion.</p>
-<p>Our business is built on expertise, discretion and clearly defined mandates. Rather than operating as a conventional dealership, we represent the interests of our clients through an independent sourcing and brokerage model.</p>
-<p>Our remuneration is agreed individually, either as a fixed fee or on a success-based basis upon completion of the transaction. We never receive or hold vehicle purchase funds. The purchase price is always settled directly between buyer and seller.</p>${CLOSING}${link('Our Approach', '/our-approach')}`}),
+    editorial({cls: 'black independence', label: 'Independence by design', title: 'An independent business model, built on discretion and transparency.',
+      body: `<p>The Motorsport Lab is an intermediary, not a dealership. Our remuneration is agreed separately and in writing.</p>
+<p>The purchase price is always settled directly between buyer and seller. We never receive or hold vehicle purchase funds.</p>${CLOSING}${link('Our Approach', '/our-approach')}`}),
     enquire(),
   ].join('\n'),
 };
 
 const services = {
   path: '/our-services', title: 'Our Services',
-  description: 'Vehicle sourcing, private brokerage, vehicle documentation and trade partnerships for collectors, dealers and specialists worldwide.',
+  description: 'Vehicle sourcing, discreet private sales, documentation, negotiation support and trade partnerships for collectors, owners and dealers worldwide.',
   head: preload('services'),
   body: () => [
     hero({cls: 'inner', label: 'Our services', title: '<span>From first search</span> <span>to completion.</span>',
-      lead: 'We act for private collectors, dealers and specialists, and can manage the entire process on their behalf.',
+      lead: 'We act for buyers, owners and professional partners, from the first enquiry to the handover of the vehicle.',
       image: 'services', credit: true, alt: 'An endurance racing prototype leaving a corner, seen from behind, with tyre barriers beyond'}),
     editorial({id: 'vehicle-sourcing', label: '01 / Vehicle Sourcing', title: 'A pursuit defined by your requirements.',
-      body: `<p>Every search begins with a brief: the model, the specification, the history that matters and the terms on which you would wish to buy. From there we search internationally: within our own private database, across the open market and through discreet approaches to owners.</p>
-<p>When a relevant vehicle is identified, we contact the owner or seller, gather the information available and assess it against your requirements. You are presented with the opportunities that merit your attention, together with any questions that remain open.</p>`}),
-    editorial({id: 'private-brokerage', cls: 'ruled', label: '02 / Private Brokerage', title: 'Discretion throughout the transaction.',
-      body: `<p>We help buyers and sellers reach the right counterparty. For an owner, this may mean a small number of considered introductions in place of a public listing. For a buyer, it may mean an approach made on their behalf.</p>
-<p>We coordinate the dialogue, assist with negotiations and facilitate the transaction through to completion. Information about clients and vehicles is handled with discretion and shared only as agreed.</p>`}),
-    editorial({id: 'vehicle-documentation', cls: 'ruled', label: '03 / Vehicle Documentation', title: 'Clarity before commitment.',
-      body: `<p>By arrangement, we visit the vehicle in person and record its visible condition in detailed photographs, video and written observations. For a client on another continent, this gives a considered view of the car before travelling or proceeding further.</p>
-<p>Visual documentation and technical inspection answer different questions, and we keep the two apart.</p>`,
+      body: `<p>Every search begins with a brief: the model, the specification, the history that matters and the budget. From there we search internationally: within our own private database, across the open market, through specialists and by discreet approaches to owners. A vehicle need not be advertised for us to enquire, provided its owner is willing to discuss a sale.</p>
+<p>We assess each vehicle against your brief before presenting it. You see only those that merit your attention, together with any questions that remain open.</p>${link('Discuss a search', '/private-enquiries?type=looking')}`}),
+    editorial({id: 'private-brokerage', cls: 'ruled', label: '02 / Private Brokerage', title: 'A discreet way to&nbsp;sell.',
+      body: `<p>Not every owner wishes to advertise. Where agreed, we introduce your vehicle privately to a small number of suitable buyers, without a public listing. If a wider audience serves you better, we can prepare the presentation, manage the advertising and handle enquiries on your behalf.</p>
+<p>Your identity, and the details of your vehicle, are shared only as agreed with you.</p>${link('Discuss a sale', '/private-enquiries?type=selling')}`}),
+    editorial({id: 'vehicle-documentation', cls: 'ruled', label: '03 / Documentation &amp; Due Diligence', title: 'Clarity before commitment.',
+      body: `<p>By arrangement, we travel to the vehicle, meet the seller and record its visible condition in detailed photographs, video and written observations. We also review the available records and history, to the extent agreed with you.</p>
+<p>Our visual documentation is neither a technical inspection nor a guarantee of condition. Where a technical inspection is needed, we can coordinate an independent specialist, quoted separately.</p>`,
       after: columns([
         {label: 'Carried out by us', title: 'Visual documentation', text: 'A record of visible condition on the day of the visit, in photographs, video and written observations.'},
         {label: 'Carried out by a specialist', title: 'Technical inspection', text: 'An independent examination by a separate specialist. We coordinate the appointment, which is quoted separately.'},
-        {label: 'Stated with care', title: 'Condition and provenance', text: 'We make no representation as to condition, authenticity or history that has not been verified.'},
+        {label: 'Stated with care', title: 'Records and history', text: 'A review of what is available. We make no representation as to condition, authenticity or history that has not been verified.'},
       ], 'text')}),
-    editorial({id: 'trade-partnerships', cls: 'black', label: '04 / Professional &amp; Trade Partnerships', title: 'An extension of your acquisition capabilities.',
-      body: `<p>We also work with dealers, brokers and other specialists as an external sourcing partner. We locate the vehicles your clients are asking for, open the conversation with the seller and document the car on site where required.</p>
-<p>Your client relationships remain your own. We respect them, and agree from the outset how introductions and communication are to be handled.</p>${link('Discuss a partnership', '/private-enquiries?type=partnership')}`}),
+    editorial({id: 'transaction-support', cls: 'ruled', label: '04 / Negotiation &amp; Transaction Support', title: 'Assistance until the keys change hands.',
+      body: `<p>We assist with communication and negotiation, and help both parties to settle the practical questions of documentation, handover and transport. Where the engagement requires it, we coordinate external specialists.</p>`}),
+    editorial({id: 'trade-partnerships', cls: 'black', label: '05 / Professional &amp; Trade Partnerships', title: 'An extension of your acquisition capabilities.',
+      body: `<p>We work with dealers, brokers, auction houses and other specialists as an external sourcing partner. Share the vehicles your clients are asking for. We identify candidates, make the first approach to the seller, qualify the opportunity and, where required, document the vehicle on site.</p>
+<p>Your client relationships remain your own. We do not compete for them.</p>${link('Discuss a partnership', '/private-enquiries?type=partnership')}`}),
     enquire(),
   ].join('\n'),
 };
 
 const STEPS = [
-  ['Private Enquiry', 'Defining your requirements.', 'A conversation about the vehicle you are seeking, or the one you are considering parting with, and what matters most to you.'],
-  ['Engagement', 'Agreeing the scope, specifications and commercial terms.', 'The mandate is set out in writing before any work begins.'],
-  ['Global Sourcing', 'Identifying relevant opportunities and approaching owners.', 'We search the open market and make discreet approaches where a vehicle is not publicly offered.'],
-  ['Qualification', 'Reviewing available information and establishing the suitability of each opportunity.', 'Documentation, history and specification are considered against your brief.'],
-  ['Documentation &amp; Negotiation', 'Arranging visual documentation, independent inspections where agreed, and supporting negotiations.', 'You decide how to proceed, with the available facts in front of you.'],
-  ['Completion', 'Direct settlement between buyer and seller.', 'We remain on hand until the transaction has been concluded.'],
+  ['Private Enquiry', 'You describe the vehicle you are seeking, or the one you are considering selling.'],
+  ['Engagement', 'Scope, requirements and commercial terms are agreed in writing before work begins.'],
+  ['Global Sourcing', 'We identify relevant opportunities and approach potential counterparties.'],
+  ['Qualification', 'We assess the relevance of each vehicle and the information available.'],
+  ['Documentation', 'Visual documentation is arranged, with independent inspections where agreed.'],
+  ['Negotiation', 'We assist in the dialogue. The decision is always yours.'],
+  ['Completion', 'Buyer and seller settle directly with one another, and our agreed fee is invoiced separately.'],
 ];
 
 const approach = {
@@ -74,13 +75,13 @@ const approach = {
   description: 'How The Motorsport Lab works: individual mandates, written terms, agreed remuneration and direct settlement between buyer and seller.',
   body: () => [
     `<section class="masthead black"><div class="wrap split"><div class="split-a">${eyebrow('Our approach')}<h1><span>A considered</span> <span>process.</span></h1></div><div class="split-b"><p>Every engagement begins with a client’s individual requirements and follows a clear sequence, from the first conversation to direct settlement between buyer and seller.</p></div></div></section>`,
-    `<section class="steps" aria-labelledby="steps-h"><div class="wrap"><h2 class="vh" id="steps-h">Six stages of an engagement</h2><ol>${STEPS.map(([t, s, d], i) => `<li><p class="eyebrow" aria-hidden="true">0${i + 1} /</p><h3>${t}</h3><div><p class="step-lead">${s}</p><p>${d}</p></div></li>`).join('')}</ol></div></section>`,
+    `<section class="steps" aria-labelledby="steps-h"><div class="wrap"><h2 class="vh" id="steps-h">Seven stages of an engagement</h2><ol>${STEPS.map(([t, s], i) => `<li><p class="eyebrow" aria-hidden="true">0${i + 1} /</p><h3>${t}</h3><div><p class="step-lead">${s}</p></div></li>`).join('')}</ol><p class="steps-note">Discretion and confidentiality apply at every stage.</p></div></section>`,
     editorial({cls: 'black independence', id: 'independence-by-design', label: 'Independence by design', title: 'An independent approach to exceptional acquisitions.',
-      body: `<p>Our business is built on expertise, discretion and clearly defined mandates. Rather than operating as a conventional dealership, we represent the interests of our clients through an independent sourcing and brokerage model.</p>
+      body: `<p>Our business is built on discretion and clearly defined mandates. We are an intermediary, not a conventional dealership.</p>
 <p>We do not hold stock, so there is no vehicle we need to place. Our attention stays with the brief we have been given and with the merits of each opportunity.</p>`}),
     `<section class="terms-of-work"><div class="wrap">
-<article class="split"><div class="split-a">${eyebrow('The mandate')}<h2 class="h3">Agreed in writing, individually.</h2></div><div class="split-b"><p>No two engagements are alike. The scope, the specification and the commercial terms are set out in writing for each one, so that it is clear from the beginning what we have been asked to do and whom we represent.</p></div></article>
-<article class="split"><div class="split-a">${eyebrow('Our remuneration')}<h2 class="h3">A fixed fee, or one that follows success.</h2></div><div class="split-b"><p>Our remuneration is agreed for the individual engagement, either as a fixed fee or on a success-based basis upon completion of the transaction. It reflects the scope of the work and is always stated separately from the price of the vehicle.</p><p>Where travel is required, the cost is agreed beforehand and paid in advance. Independent inspections are quoted separately.</p></div></article>
+<article class="split"><div class="split-a">${eyebrow('The mandate')}<h2 class="h3">Whom we represent.</h2></div><div class="split-b"><p>We may speak with both buyer and seller, but our mandate is always defined. The written agreement states whom we represent and who pays our fee.</p></div></article>
+<article class="split"><div class="split-a">${eyebrow('Our remuneration')}<h2 class="h3">Agreed individually.</h2></div><div class="split-b"><p>Our remuneration may be a fixed fee, a success-based fee or a combination of the two, depending on the engagement. A success-based fee falls due when the transaction has been completed on the agreed terms.</p><p>Travel costs are agreed beforehand and paid in advance. Independent technical inspections are quoted separately.</p></div></article>
 <article class="split"><div class="split-a">${eyebrow('The purchase price')}<h2 class="h3">Settled directly between buyer and seller.</h2></div><div class="split-b"><p>The purchase price never passes through us. We do not receive, hold or forward funds intended for the vehicle itself. Buyer and seller settle with one another directly, on the terms they have agreed.</p><p>The arrangement is deliberate. It keeps our role clear, and it leaves no doubt as to what has been paid for the vehicle and what has been paid for our services.</p></div></article>
 ${CLOSING}</div></section>`,
     enquire(),
@@ -95,10 +96,11 @@ const about = {
     hero({cls: 'inner', label: 'About', title: '<span>Based in Sweden.</span> <span>Engaged worldwide.</span>',
       lead: 'The Motorsport Lab is an independent specialist in automotive sourcing and brokerage.',
       image: 'about', credit: true, alt: 'A lone marshal at the edge of a circuit at night, lit by the headlights of an approaching car'}),
-    editorial({label: 'The Motorsport Lab', title: 'A personal and professional undertaking.',
-      body: `<p>We work with private collectors, dealers, established collections and other professionals in the search for rare and sought-after vehicles: historically significant collector cars, sports cars, hypercars and competition cars.</p>
+    editorial({label: 'The Motorsport Lab', title: 'A personal undertaking.',
+      body: `<p>The Motorsport Lab was founded by Daniel Jarenmark, who works personally with every engagement.</p>
+<p>We act for private collectors, dealers, collections and motorsport teams in the search for, and sale of, rare and sought-after vehicles. We are based in Sweden and accept engagements worldwide.</p>
 <p>A significant car deserves to be understood before it changes hands. We take an interest in its engineering, its competition history and the care it has received, because these are the details on which a good decision rests.</p>
-<p>Our business is one of representation, search and introduction. We work to individual mandates and do not trade from stock.</p>`,
+<p class="signed">Daniel Jarenmark<br><span>Founder &amp; Acquisition Advisor</span></p>`,
       after: columns([
         {label: '01 / Discretion', title: 'In confidence', text: 'Enquiries, identities and vehicles are treated privately. Information is shared only as agreed.'},
         {label: '02 / Commitment', title: 'In person', text: 'Each mandate receives personal attention, from the first conversation through to completion.'},
