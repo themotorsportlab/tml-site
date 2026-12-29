@@ -145,10 +145,17 @@ ${field({name: 'message', label: 'Additional information', area: true, wide: tru
 };
 
 // Legal drafts are plain HTML in content/. {{company}} lists the verified details; anything still missing is marked for review.
+// The live website never shows review marks: a line that is not yet confirmed is left out until it is.
+const live = process.env.CONTEXT === 'production';
 const missing = t => `<mark>[To be confirmed: ${t}]</mark>`;
-const details = () => `<p>${esc(company.legalName) || missing('registered company name')}, trading as The Motorsport Lab${company.registrationNumber === false ? '' : `<br>Registration number: ${esc(company.registrationNumber) || missing('registration number')}`}${company.vatNumber ? `<br>VAT number: ${esc(company.vatNumber)}` : ''}<br>Address: ${esc(company.postalAddress) || missing('postal address')}<br>Email: <a href="mailto:${company.email}">${company.email}</a></p>`;
-const legal = (file, approved) => readFileSync(new URL(`./content/${file}.html`, import.meta.url), 'utf8').replace(/\{\{company\}\}/g, details).replace(/\{\{confirm:([^}]+)\}\}/g, (m, t) => approved ? '' : missing(t));
-const legalPage = (title, file, approved) => `<section class="legal"><div class="wrap split"><div class="split-a">${eyebrow('The Motorsport Lab')}<h1 class="h2">${title}</h1>${approved ? '' : '<p class="notice">Draft for review. Not yet approved for publication.</p>'}</div><div class="split-b prose">${legal(file, approved)}</div></div></section>`;
+const details = () => {
+  const row = (label, value, what) => value === false ? '' : value ? label + esc(value) : live ? '' : label + missing(what);
+  return `<p>${[company.legalName ? `${esc(company.legalName)}, trading as The Motorsport Lab` : live ? 'The Motorsport Lab, Sweden' : `${missing('registered company name')}, trading as The Motorsport Lab`,
+    row('Registration number: ', company.registrationNumber, 'registration number'), company.vatNumber && `VAT number: ${esc(company.vatNumber)}`, row('Address: ', company.postalAddress, 'postal address'),
+    `Email: <a href="mailto:${company.email}">${company.email}</a>`].filter(Boolean).join('<br>')}</p>`;
+};
+const legal = (file, approved) => readFileSync(new URL(`./content/${file}.html`, import.meta.url), 'utf8').replace(/\{\{company\}\}/g, details).replace(/<li>[^<{]*\{\{confirm:[^}]+\}\}<\/li>\n?/g, m => approved || live ? '' : m).replace(/ ?\{\{confirm:([^}]+)\}\}/g, (m, t) => approved || live ? '' : ' ' + missing(t));
+const legalPage = (title, file, approved) => `<section class="legal"><div class="wrap split"><div class="split-a">${eyebrow('The Motorsport Lab')}<h1 class="h2">${title}</h1>${approved || live ? '' : '<p class="notice">Draft for review. Not yet approved for publication.</p>'}</div><div class="split-b prose">${legal(file, approved)}</div></div></section>`;
 const privacy = {path: '/privacy-policy', title: 'Privacy Policy', description: 'How The Motorsport Lab handles personal data in connection with enquiries and engagements.', body: () => legalPage('Privacy Policy', 'privacy-policy', company.approved.privacyPolicy)};
 const terms = {path: '/terms', title: 'Terms', description: 'Terms for the use of themotorsportlab.com and an outline of how engagements with The Motorsport Lab are agreed.', body: () => legalPage('Terms', 'terms', company.approved.terms)};
 

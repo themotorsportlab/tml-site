@@ -5,11 +5,12 @@ import pages from './pages.mjs';
 import {outstanding} from './check.mjs';
 
 const root = new URL('../', import.meta.url).pathname, out = root + 'dist/';
-// Production is only built once every item that needs review has been confirmed. Previews always build.
+// Production is only built once every item has been confirmed, or once the owner has decided to publish with items still open
+// (publishedWithOpenItems, a date). Previews always build, and mark what is missing.
 const open = outstanding(company);
 if (open.length) {
   console.log('Awaiting review before publication:\n' + open.map(o => '  - ' + o).join('\n'));
-  if (process.env.CONTEXT === 'production') { console.error('Production build stopped. See site/company.json.'); process.exit(1); }
+  if (process.env.CONTEXT === 'production' && !company.publishedWithOpenItems) { console.error('Production build stopped. See site/company.json.'); process.exit(1); }
 }
 
 rmSync(out, {recursive: true, force: true});

@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync, readdirSync} from 'node:fs';
+import {execFileSync} from 'node:child_process';
 import {enquiry, listEnquiries, deleteEnquiry} from './netlify/lib/enquiry.mjs';
 import {withdraw} from './netlify/lib/withdraw.mjs';
 import {unsubscribe} from './netlify/lib/unsubscribe.mjs';
@@ -69,6 +70,11 @@ test('publication waits for company details and approvals', () => {
   const c = {legalName: null, registrationNumber: null, postalAddress: null, approved: {privacyPolicy: false, terms: false, heroImageRights: false}};
   assert.equal(outstanding(c).length, 6);
   assert.equal(outstanding({legalName: 'a', registrationNumber: 'b', postalAddress: 'c', approved: {privacyPolicy: true, terms: true, heroImageRights: true}}).length, 0);
+});
+test('the live build shows no review marks, the preview build does', () => {
+  const build = CONTEXT => { execFileSync('node', ['site/build.mjs'], {env: {...process.env, CONTEXT}}); return ['terms', 'privacy-policy'].map(f => readFileSync(`dist/${f}.html`, 'utf8')).join(''); };
+  assert.ok(!/To be confirmed|Draft for review|\{\{|<li>Home:/.test(build('production')));
+  assert.match(build('deploy-preview'), /To be confirmed/);
 });
 test('the wordmark paths are never altered', () => {
   for (const f of ['Black', 'White']) { const s = readFileSync(`site/static/assets/brand/TML-${f}-Wordmark.svg`, 'utf8'); const paths = x => x.match(/<path[^>]+>/g).join(''); assert.equal(paths(trimmed(s)), paths(s)); }
