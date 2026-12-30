@@ -2,6 +2,10 @@
   "tradingName": "The Motorsport Lab",
   "descriptor": "Automotive Sourcing & Brokerage",
   "email": "daniel@themotorsportlab.com",
+  "people": [
+    {"name": "Daniel Jarenmark", "role": "Founder & Acquisition Advisor", "email": "daniel@themotorsportlab.com"},
+    {"name": "Isak", "role": "Co-Founder", "email": "isak@themotorsportlab.com"}
+  ],
   "legalEmail": "info@themotorsportlab.com",
   "legalName": "Daniel Jarenmark",
   "registrationNumber": null,

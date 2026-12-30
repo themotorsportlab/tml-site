@@ -3,6 +3,8 @@ import {readFileSync} from 'node:fs';
 
 export const SITE = 'https://themotorsportlab.com';
 export const company = JSON.parse(readFileSync(new URL('./company.json', import.meta.url), 'utf8'));
+// The addresses of the people behind the firm, one per line. They are listed in company.json.
+export const mails = () => `<span class="mails">${company.people.map(p => `<a class="mail" href="mailto:${p.email}">${p.email}</a>`).join('')}</span>`;
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 
 // The supplied wordmarks are used as delivered. Only the empty margin around them is trimmed, through the viewBox; every path is untouched.
@@ -45,7 +47,7 @@ export const columns = (items, cls = '') => `<div class="wrap"><div class="colum
 
 export const enquire = ({title = 'Let us begin a private conversation.', text = 'Whether you are seeking a particular vehicle, considering a sale or exploring a professional partnership, we welcome your enquiry.'} = {}) => editorial({
   label: 'Confidential consultation', title, cls: 'contact',
-  body: `<p>${text}</p><div class="contact-row">${button('Private Enquiries', '/private-enquiries')}<a class="mail" href="mailto:${company.email}">${company.email}</a></div>`,
+  body: `<p>${text}</p><div class="contact-row">${button('Private Enquiries', '/private-enquiries')}${mails()}</div>`,
 });
 
 const NAV = [['Our Services', '/our-services'], ['Our Approach', '/our-approach'], ['Discretion', '/discretion'], ['Private Enquiries', '/private-enquiries']];
@@ -58,13 +60,13 @@ const header = path => `<a class="skip" href="#main">Skip to content</a>
 <button class="menu-btn" type="button" aria-expanded="false" aria-controls="menu">Menu</button>
 <noscript><a class="menu-btn" href="#footer-nav">Menu</a></noscript></header>
 <div class="menu" id="menu" hidden><nav aria-label="Mobile">${[...NAV, ['About', '/about']].map(([t, h]) => `<a href="${h}"${cur(h, path)}>${t}</a>`).join('')}</nav>
-<p><a href="mailto:${company.email}">${company.email}</a></p></div>`;
+<p class="menu-mails">${company.people.map(p => `<a href="mailto:${p.email}">${p.email}</a>`).join('')}</p></div>`;
 
 const footer = path => `<footer class="footer"><div class="wrap footer-grid">
 <div class="footer-brand"><a href="/" aria-label="The Motorsport Lab, home">${logo('white')}</a>
 <p>The Motorsport Lab<br>Automotive Sourcing &amp; Brokerage<br>Based in Sweden. Operating worldwide.</p></div>
 <nav id="footer-nav" class="footer-nav" aria-label="Footer">${FOOT.map(([t, h]) => `<a href="${h}"${cur(h, path)}>${t}</a>`).join('')}</nav>
-<div class="footer-contact"><a class="mail" href="mailto:${company.email}">${company.email}</a></div>
+<div class="footer-contact">${mails()}</div>
 </div><div class="wrap footer-base"><p>&copy; ${new Date().getUTCFullYear()} The Motorsport Lab</p><p><a href="/privacy-policy"${cur('/privacy-policy', path)}>Privacy Policy</a><a href="/terms"${cur('/terms', path)}>Terms</a></p></div></footer>`;
 
 // The opening of the front page: a garage door with the wordmark, light beneath it, that lifts to show the car.

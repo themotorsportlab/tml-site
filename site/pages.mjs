@@ -1,6 +1,6 @@
 // The public pages. Text is edited here; structure and styling live in lib.mjs and static/assets/site.css.
 import {readFileSync} from 'node:fs';
-import {hero, editorial, columns, picture, enquire, button, link, eyebrow, preload, company, SITE, esc, arrow} from './lib.mjs';
+import {hero, editorial, columns, picture, enquire, button, link, eyebrow, preload, company, mails, SITE, esc, arrow} from './lib.mjs';
 
 const CLOSING = '<p class="closing"><span>A considered process.</span> <span>A transparent arrangement.</span> <span>A personal commitment to every acquisition.</span></p>';
 
@@ -141,7 +141,7 @@ const about = {
 <p>We act for private clients, collectors and family offices, as well as dealers, collections and motorsport teams. We are based in Sweden and accept engagements worldwide.</p>
 <p>We hold no stock and have no vehicle to promote. That leaves us free to pursue each search with patience and determination, and to take the time to understand a car before we present it.</p>
 <p>A significant car deserves that attention. Its engineering, its competition history and the care it has received are the details on which a good decision rests.</p>
-<p class="signed">Daniel Jarenmark<br><span>Founder &amp; Acquisition Advisor</span></p>`,
+<div class="people">${company.people.map(p => `<p class="signed">${esc(p.name)}<br><span>${esc(p.role)}</span><br><a class="mail" href="mailto:${p.email}">${p.email}</a></p>`).join('')}</div>`,
       after: columns([
         {label: '01 / Discretion', title: 'In confidence', href: '/discretion', text: 'Enquiries, identities and acquisitions are treated privately, during an engagement and after it.'},
         {label: '02 / Commitment', title: 'In person', text: 'Each mandate receives personal attention, from the first conversation through to completion.'},
@@ -162,9 +162,9 @@ const TYPES = [['looking', 'I am looking for a vehicle.'], ['selling', 'I am con
 const enquiries = {
   path: '/private-enquiries', title: 'Private Enquiries', scripts: ['/assets/enquiry.js'],
   description: 'Begin a private conversation with The Motorsport Lab about acquiring a vehicle, considering a sale or exploring a professional partnership.',
-  body: () => `<section class="masthead black"><div class="wrap split"><div class="split-a">${eyebrow('Private enquiries')}<h1><span>Let us begin</span> <span>a private</span> <span>conversation.</span></h1></div><div class="split-b"><p>Whether you are seeking a particular vehicle, considering a sale or exploring a professional partnership, we welcome your enquiry. If you represent someone else, you need not name them at this stage.</p><p><a class="mail" href="mailto:${company.email}">${company.email}</a></p></div></div></section>
+  body: () => `<section class="masthead black"><div class="wrap split"><div class="split-a">${eyebrow('Private enquiries')}<h1><span>Let us begin</span> <span>a private</span> <span>conversation.</span></h1></div><div class="split-b"><p>Whether you are seeking a particular vehicle, considering a sale or exploring a professional partnership, we welcome your enquiry. If you represent someone else, you need not name them at this stage.</p><p>${mails()}</p></div></div></section>
 <section class="enquiry"><div class="wrap">
-<noscript><p class="notice">The enquiry form requires JavaScript. You are welcome to write to us directly at <a href="mailto:${company.email}">${company.email}</a>.</p></noscript>
+<noscript><p class="notice">The enquiry form requires JavaScript. You are welcome to write to us directly at ${company.people.map(p => `<a href="mailto:${p.email}">${p.email}</a>`).join(' or ')}.</p></noscript>
 <form id="enquiry" class="js-only" novalidate>
 <fieldset class="paths"><legend class="eyebrow">Nature of your enquiry</legend><div class="paths-grid">${TYPES.map(([v, t], i) => `<label class="path"><input type="radio" name="type" value="${v}"><span class="path-in"><span class="eyebrow" aria-hidden="true">0${i + 1}</span><span class="path-t">${t}</span></span></label>`).join('')}</div></fieldset>
 <div class="split form-body" id="form-body" hidden><div class="split-a"><h2 class="h3" id="form-title">Your requirements</h2><p class="note">Your enquiry is treated in confidence and read personally. Details are shared only as agreed with you.</p></div>
