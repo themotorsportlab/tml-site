@@ -12,7 +12,7 @@ const PORT = process.env.PORT || 8888, root = new URL('../dist', import.meta.url
 const mem = () => { const m = new Map(); return {get: async (k, o) => m.has(k) ? (o?.type === 'json' ? JSON.parse(m.get(k)) : m.get(k)) : null, setJSON: async (k, v) => { m.set(k, JSON.stringify(v)); }, delete: async k => { m.delete(k); }, list: async ({prefix = ''} = {}) => ({blobs: [...m.keys()].filter(k => k.startsWith(prefix)).map(key => ({key}))})}; };
 const stores = {admin: mem(), enquiries: mem(), payments: mem(), subs: mem(), visits: mem()};
 const mailbox = process.env.MAILBOX;
-const env = {ADMIN_PASSWORD: 'local-preview-only', ...(mailbox ? {SMTP_USER: 'info@example.test', SMTP_PASS: 'x'} : {})};
+const env = {ADMIN_PASSWORD: 'local-preview-only', ...(mailbox ? {MS_TENANT_ID: '00000000-0000-4000-8000-000000000001', MS_CLIENT_ID: '00000000-0000-4000-8000-000000000002', MS_CLIENT_SECRET: 'x'} : {})};
 const transport = mailbox ? {sendMail: async m => appendFileSync(mailbox, JSON.stringify(m) + '\n')} : undefined;
 const d = {env, stores, ip: '127.0.0.1', country: 'SE', transport};
 const TYPES = {'.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.webp': 'image/webp', '.avif': 'image/avif', '.jpg': 'image/jpeg', '.png': 'image/png', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.woff2': 'font/woff2', '.txt': 'text/plain', '.xml': 'application/xml', '.webmanifest': 'application/manifest+json'};

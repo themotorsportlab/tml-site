@@ -4,6 +4,8 @@ import {readFileSync, readdirSync} from 'node:fs';
 import {execFileSync} from 'node:child_process';
 import {enquiry, listEnquiries, deleteEnquiry} from './netlify/lib/enquiry.mjs';
 import {withdraw} from './netlify/lib/withdraw.mjs';
+import {mailConfig, testMail} from './netlify/lib/mailer.mjs';
+import {graphTransport} from './netlify/lib/graph.mjs';
 import {unsubscribe} from './netlify/lib/unsubscribe.mjs';
 import {admin} from './netlify/lib/admin.mjs';
 import {visit, stats, tidy, PAGES} from './netlify/lib/visits.mjs';
@@ -13,7 +15,7 @@ import pages from './site/pages.mjs';
 
 const site = 'https://example.com';
 const mem = () => { const m = new Map(); return {m, get: async (k, o) => m.has(k) ? (o?.type === 'json' ? JSON.parse(m.get(k)) : m.get(k)) : null, setJSON: async (k, v) => { m.set(k, JSON.stringify(v)); }, delete: async k => { m.delete(k); }, list: async ({prefix = ''} = {}) => ({blobs: [...m.keys()].filter(k => k.startsWith(prefix)).map(key => ({key}))})}; };
-const setup = (over = {}) => { const sent = []; return {sent, env: {ADMIN_PASSWORD: 'correct horse battery', SMTP_USER: 'info@example.com', SMTP_PASS: 'x', ...over.env}, ip: '1.2.3.4', stores: {admin: mem(), enquiries: mem(), payments: mem(), subs: mem(), visits: mem()}, transport: over.transport || {sendMail: async m => { sent.push(m); }}}; };
+const setup = (over = {}) => { const sent = []; return {sent, env: {ADMIN_PASSWORD: 'correct horse battery', MS_TENANT_ID: '00000000-0000-4000-8000-000000000001', MS_CLIENT_ID: '00000000-0000-4000-8000-000000000002', MS_CLIENT_SECRET: 'not-a-real-secret', ...over.env}, ip: '1.2.3.4', stores: {admin: mem(), enquiries: mem(), payments: mem(), subs: mem(), visits: mem()}, transport: over.transport || {sendMail: async m => { sent.push(m); }}}; };
 const post = (path, body, headers = {}) => new Request(site + path, {method: 'POST', body: JSON.stringify(body), headers: {origin: site, 'content-type': 'application/json', ...headers}});
 const valid = {type: 'looking', name: 'Anna Example', email: 'anna@example.com', vehicle: 'Example GT', spec: '1973', location: 'Switzerland', contact: 'email'};
 
@@ -26,9 +28,9 @@ test('an enquiry is stored, sent to the contact address and acknowledged', async
   assert.equal(await deleteEnquiry(d.stores.enquiries, e.key), true); assert.equal((await listEnquiries(d.stores.enquiries)).length, 0);
 });
 test('success is never reported when the email has not been accepted', async () => {
-  for (const over of [{env: {SMTP_PASS: ''}}, {transport: {sendMail: async () => { throw Error('down'); }}}]) {
+  for (const over of [{env: {MS_CLIENT_SECRET: ''}}, {env: {MS_CLIENT_SECRET: '', SMTP_USER: 'old@example.com', SMTP_PASS: 'old'}}, {transport: {sendMail: async () => { throw Error('down'); }}}]) {
     const d = setup(over), j = await (await enquiry(post('/api/enquiry', valid), d)).json();
-    assert.equal(j.mailed, false); assert.equal((await listEnquiries(d.stores.enquiries)).length, 1);
+    assert.equal(j.mailed, false); assert.equal(j.confirmed, false); assert.equal((await listEnquiries(d.stores.enquiries)).length, 1);
   }
 });
 test('fields are validated according to the nature of the enquiry', async () => {
@@ -146,4 +148,80 @@ test('the statistics require a session and mark the owner’s own browser', asyn
 test('both founders can be reached from every page', () => {
   assert.ok(company.people.length && company.people.every(p => p.name && p.role && /@themotorsportlab\.com$/.test(p.email)));
   for (const p of pages) for (const {email} of company.people) assert.ok(page({...p, body: p.body()}).includes('mailto:' + email), p.path);
+});
+
+// Microsoft 365: messages leave through Microsoft Graph, signed in as the company's own application.
+const parse = raw => { const [head] = raw.split('\r\n\r\n'); return Object.fromEntries(head.replace(/\r\n[ \t]+/g, ' ').split('\r\n').map(l => [l.slice(0, l.indexOf(':')).toLowerCase(), l.slice(l.indexOf(':') + 1).trim()])); };
+const reply = (status, body, headers = {}) => new Response(body === undefined ? null : JSON.stringify(body), {status, headers});
+const microsoft = (answer = {}) => {
+  const calls = [];
+  const f = async (url, init) => {
+    const step = url.startsWith('https://login.microsoftonline.com/') ? 'token' : 'send';
+    calls.push({step, url, init, mime: step === 'send' ? Buffer.from(init.body, 'base64').toString() : ''});
+    const n = calls.filter(c => c.step === step).length, a = answer[step]?.(n);
+    if (a) return a;
+    return step === 'token' ? reply(200, {access_token: 'token-' + n, expires_in: 3599}) : reply(202, undefined, {'request-id': 'req-' + n});
+  };
+  return {calls, f};
+};
+let nth = 0;
+const connected = answer => { const m = microsoft(answer), d = setup({env: {MS_CLIENT_SECRET: 'not-a-real-secret-' + ++nth}}); d.transport = graphTransport(mailConfig(d.env), m.f); return {...m, d}; };
+const quiet = async run => { const out = [], keep = {}; for (const k of ['log', 'warn', 'error']) { keep[k] = console[k]; console[k] = (...a) => out.push(a.join(' ')); } try { return {value: await run(), out}; } finally { Object.assign(console, keep); } };
+const ask = (d, over) => quiet(async () => (await enquiry(post('/api/enquiry', {...valid, ...over}), d)).json());
+
+test('an enquiry is sent through Microsoft Graph as the company mailbox', async () => {
+  const {calls, d} = connected(), {value: j, out} = await ask(d);
+  assert.equal(j.mailed, true); assert.equal(j.confirmed, true); assert.deepEqual(calls.map(c => c.step), ['token', 'send', 'send']);
+  const [t, note, rec] = calls, form = new URLSearchParams(t.init.body);
+  assert.equal(t.url, `https://login.microsoftonline.com/${d.env.MS_TENANT_ID}/oauth2/v2.0/token`);
+  assert.equal(form.get('grant_type'), 'client_credentials'); assert.equal(form.get('scope'), 'https://graph.microsoft.com/.default'); assert.ok(!t.url.includes(d.env.MS_CLIENT_SECRET));
+  for (const s of [note, rec]) { assert.equal(s.url, 'https://graph.microsoft.com/v1.0/users/daniel%40themotorsportlab.com/sendMail'); assert.equal(s.init.headers['Content-Type'], 'text/plain'); assert.equal(s.init.headers.Authorization, 'Bearer token-1'); assert.ok(s.init.body.length < 3e6); }
+  const a = parse(note.mime), b = parse(rec.mime);
+  assert.equal(a.from, 'The Motorsport Lab <daniel@themotorsportlab.com>'); assert.equal(a.to, 'daniel@themotorsportlab.com'); assert.equal(a['reply-to'], 'anna@example.com');
+  assert.equal(b.from, 'The Motorsport Lab <daniel@themotorsportlab.com>'); assert.equal(b.to, 'anna@example.com'); assert.equal(b['reply-to'], 'daniel@themotorsportlab.com');
+  for (const s of [note, rec]) { assert.ok(s.mime.includes(j.ref)); assert.match(s.mime, /text\/plain/); assert.match(s.mime, /text\/html/); assert.match(s.mime, /Content-ID: </i); }
+  assert.deepEqual(out, [`mail accepted: notification ${j.ref} req-1`, `mail accepted: confirmation ${j.ref} req-2`]);
+});
+test('a refusal by Microsoft is never reported as a success, and the enquiry is kept', async () => {
+  for (const [answer, code] of [
+    [{token: () => reply(401, {error: 'invalid_client', error_description: 'AADSTS7000215: secret', error_codes: [7000215], trace_id: 'tr-1'})}, 'token 401 AADSTS7000215 tr-1'],
+    [{token: () => reply(200, {})}, 'token 200'],
+    [{send: () => reply(403, {error: {code: 'ErrorAccessDenied', message: 'daniel@themotorsportlab.com'}}, {'request-id': 'r9'})}, 'send 403 ErrorAccessDenied r9'],
+    [{send: () => reply(503, {})}, 'send 503'], [{send: () => reply(200, {})}, 'send 200'],
+    [{send: () => { throw Error('connect failed for anna@example.com'); }}, 'send network'],
+    [{send: () => { throw Object.assign(Error('x'), {name: 'TimeoutError'}); }}, 'send timeout'],
+  ]) {
+    const {calls, d} = connected(answer), {value: j, out} = await ask(d);
+    assert.equal(j.ok, true); assert.equal(j.mailed, false); assert.equal(j.confirmed, false); assert.equal((await listEnquiries(d.stores.enquiries)).length, 1);
+    assert.deepEqual(out, [`mail failed: notification ${j.ref} ${code}`]); assert.ok(calls.filter(c => c.step === 'send').length < 2);
+  }
+});
+test('a confirmation that fails is reported separately from the notification', async () => {
+  const {d} = connected({send: n => n === 2 && reply(400, {error: {code: 'ErrorInvalidRecipients'}})}), {value: j, out} = await ask(d);
+  assert.equal(j.mailed, true); assert.equal(j.confirmed, false); assert.equal(out[1], `mail failed: confirmation ${j.ref} send 400 ErrorInvalidRecipients`);
+});
+test('a message is only tried again when Microsoft has said that it was not taken', async () => {
+  const a = connected({send: n => n === 1 && reply(401, {})}); assert.equal((await ask(a.d)).value.mailed, true); assert.deepEqual(a.calls.map(c => c.step), ['token', 'send', 'token', 'send', 'send']);
+  const b = connected({send: n => n === 1 && reply(429, {}, {'retry-after': '0'})}); assert.equal((await ask(b.d)).value.mailed, true); assert.equal(b.calls.filter(c => c.step === 'send').length, 3);
+  const c = connected({send: n => n === 1 && reply(429, {}, {'retry-after': '120'})}); assert.equal((await ask(c.d)).value.mailed, false);
+});
+test('the mail log holds no address, message, token or secret', async () => {
+  for (const answer of [{}, {token: () => reply(400, {error: 'invalid_request', error_description: 'anna@example.com not-a-real-secret'})}, {send: () => reply(403, {error: {code: 'Error anna@example.com <b>', message: 'Example GT'}})}]) {
+    const {d} = connected(answer), {out} = await ask(d, {message: 'A private matter'});
+    assert.ok(out.length); assert.ok(!/@|Anna|Example GT|private matter|token-\d|not-a-real|Bearer/.test(out.join('\n')), out.join('\n'));
+  }
+});
+test('the old mail server is gone and no Microsoft setting reaches the browser', () => {
+  const read = dir => readdirSync(dir, {recursive: true, withFileTypes: true}).filter(x => x.isFile() && /\.(mjs|js|html|json)$/.test(x.name)).map(x => readFileSync(`${x.parentPath}/${x.name}`, 'utf8')).join('\n');
+  assert.ok(!/SMTP_|smtp\.|porkbun/i.test(read('netlify'))); assert.ok(!/MS_(TENANT|CLIENT|SENDER)|graph\.microsoft|login\.microsoftonline/.test(read('site/static')));
+  assert.equal(mailConfig({SMTP_USER: 'a@example.com', SMTP_PASS: 'x'}), null);
+  const cfg = mailConfig(setup({env: {ENQUIRY_NOTIFY: 'old@example.com', MS_SENDER: 'studio@themotorsportlab.com'}}).env); assert.equal(cfg.notify, 'daniel@themotorsportlab.com'); assert.equal(cfg.user, 'studio@themotorsportlab.com');
+  assert.equal(mailConfig(setup({env: {MS_TENANT_ID: 'x/../y'}}).env), null);
+});
+test('the test message explains the likely faults', async () => {
+  const d = setup(), send = answer => { const env = {...d.env, MS_CLIENT_SECRET: 'not-a-real-secret-' + ++nth}; return quiet(() => testMail(env, graphTransport(mailConfig(env), microsoft(answer).f))); };
+  assert.deepEqual((await send()).value, {ok: true, to: 'daniel@themotorsportlab.com'});
+  assert.match((await send({send: () => reply(403, {error: {code: 'ErrorAccessDenied'}})})).value.error, /Mail\.Send/);
+  assert.match((await send({token: () => reply(401, {error_codes: [7000222]})})).value.error, /gått ut/);
+  assert.match((await testMail({}, undefined)).error, /MS_TENANT_ID/);
 });
