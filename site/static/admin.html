@@ -2,15 +2,29 @@
 <html lang="sv"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Admin | The Motorsport Lab</title><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#ffffff">
 <link rel="icon" href="/favicon.ico" sizes="32x32"><link rel="stylesheet" href="/assets/site.css">
-<script src="/assets/webauthn.js" defer></script><script src="/assets/admin.js" defer></script></head>
+<script src="/assets/webauthn.js" defer></script><script src="/assets/admin.js" defer></script><script src="/assets/admin-stats.js" defer></script></head>
 <body><main class="admin">
 <a href="/"><img class="logo" src="/assets/brand/wordmark-black.svg" width="279" height="61" alt="The Motorsport Lab"></a>
 <section id="login" hidden><h1>Logga in</h1>
 <form class="fields"><input type="text" name="username" value="admin" autocomplete="username" hidden><div class="field"><label for="pw">Lösenord</label><input id="pw" name="password" type="password" autocomplete="current-password" required></div><div><button class="btn solid" type="submit"><span>Logga in</span></button></div></form>
 <div class="row"><button class="btn small" id="pk" type="button" hidden><span>Logga in med Face ID</span></button><button class="btn small" id="send" type="button"><span>Skicka inloggningslänk</span></button></div>
 <div class="form-status" id="login-status" role="alert"></div></section>
-<section id="app" hidden><h1>Förfrågningar</h1><p>Senaste först. Varje förfrågan skickas också till daniel@themotorsportlab.com.</p>
+<section id="app" hidden>
+<nav class="tabs" aria-label="Admin"><a href="#forfragningar">Förfrågningar</a><a href="#statistik">Statistik</a></nav>
+<div id="inbox-view"><h1>Förfrågningar</h1><p>Senaste först. Varje förfrågan skickas också till daniel@themotorsportlab.com.</p>
 <div class="row"><button class="btn small" id="test" type="button"><span>Skicka testmejl</span></button><button class="btn small" id="out" type="button"><span>Logga ut</span></button></div>
 <div class="form-status" id="status" role="status"></div><div id="list"></div>
-<h2>Från den tidigare webbplatsen</h2><p id="subs"></p></section>
+<h2>Från den tidigare webbplatsen</h2><p id="subs"></p></div>
+<div id="stats-view" hidden><h1>Statistik</h1>
+<div class="periods" role="group" aria-label="Period"><button type="button" data-period="1">Idag</button><button type="button" data-period="7">7 dagar</button><button type="button" data-period="30">30 dagar</button><button type="button" data-period="365">12 månader</button></div>
+<div class="form-status" id="stats-status" role="status"></div>
+<div id="stats" hidden>
+<dl class="figures"><div><dt>Besökare</dt><dd id="f-visitors"></dd></div><div><dt>Tid per besök</dt><dd id="f-seconds"></dd></div><div><dt>Länder</dt><dd id="f-countries"></dd></div><div><dt>Besök</dt><dd id="f-visits"></dd></div></dl>
+<section id="chart-part"><h2 id="chart-title"></h2><p class="readout" id="readout" aria-live="polite"></p><div class="chart" id="chart" role="img"></div><div class="chart-ends"><span id="chart-from"></span><span id="chart-to"></span></div>
+<details><summary>Visa som tabell</summary><table><thead><tr><th scope="col">Period</th><th scope="col">Besökare</th></tr></thead><tbody id="chart-table"></tbody></table></details></section>
+<section><h2>Länder</h2><ul class="bars" id="countries"></ul></section>
+<section><h2>Sidor</h2><ul class="bars" id="pages"></ul></section>
+<section><h2>Senaste besöken</h2><div id="visits"></div><div class="row"><button class="btn small" id="more" type="button" hidden><span>Visa fler</span></button></div></section>
+</div>
+<p class="fineprint">Räknas utan kakor och utan att IP-adresser sparas, så statistiken visar inte vilka besökarna är. Samma person räknas därför på nytt nästa dag. Tiden mäts bara när sidan syns på skärmen. Landet uppskattas från anslutningen och kan bli fel med VPN. Besök från den här webbläsaren räknas inte.</p></div></section>
 </main></body></html>

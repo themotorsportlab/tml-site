@@ -17,7 +17,8 @@ export const eyebrow = (text, tag = 'p') => `<${tag} class="eyebrow">${text}</${
 
 // Widths, height of the largest, and the width shown. The home photograph is wider than its frame, so it is drawn wider than the column.
 const COLUMN = '(min-width:1000px) 58vw, 100vw';
-const SIZES = {hero: [[640, 960, 1280, 1920, 2560], 1440, '(min-width:1000px) 71vw, 122vw'], services: [[640, 960, 1280, 2000], 1317, COLUMN], about: [[640, 960, 1280, 2000], 1159, COLUMN]};
+const SIZES = {garage: [[640, 960, 1280, 1920, 2560], 1280, '(min-width:1000px) 100vw, 133vw'],
+  hero: [[640, 960, 1280, 1920, 2560], 1440, '(min-width:1000px) 71vw, 122vw'], services: [[640, 960, 1280, 2000], 1317, COLUMN], about: [[640, 960, 1280, 2000], 1159, COLUMN]};
 export function picture(name, alt, {eager = false, sizes = SIZES[name][2]} = {}) {
   const [widths, h] = SIZES[name], max = widths.at(-1);
   const set = ext => widths.map(w => `/assets/img/${name}-${w}.${ext} ${w}w`).join(', ');
@@ -43,17 +44,17 @@ export const editorial = ({label, title, body, id = '', cls = '', tag = 'h2', af
 export const columns = (items, cls = '') => `<div class="wrap"><div class="columns ${cls}">${items.map(i => `<div class="column">${i.label ? eyebrow(i.label) : ''}<h3>${i.href ? `<a href="${i.href}">${i.title}</a>` : i.title}</h3><p>${i.text}</p></div>`).join('')}</div></div>`;
 
 export const enquire = ({title = 'Let us begin a private conversation.', text = 'Whether you are seeking a particular vehicle, considering a sale or exploring a professional partnership, we welcome your enquiry.'} = {}) => editorial({
-  label: 'Private enquiries', title, cls: 'contact',
-  body: `<p>${text}</p><div class="contact-row">${button('Private Enquiry', '/private-enquiries')}<a class="mail" href="mailto:${company.email}">${company.email}</a></div>`,
+  label: 'Confidential consultation', title, cls: 'contact',
+  body: `<p>${text}</p><div class="contact-row">${button('Private Enquiries', '/private-enquiries')}<a class="mail" href="mailto:${company.email}">${company.email}</a></div>`,
 });
 
-const NAV = [['Our Services', '/our-services'], ['Our Approach', '/our-approach'], ['Private Enquiries', '/private-enquiries']];
-const FOOT = [['Our Services', '/our-services'], ['Our Approach', '/our-approach'], ['Private Enquiries', '/private-enquiries'], ['About', '/about']];
+const NAV = [['Our Services', '/our-services'], ['Our Approach', '/our-approach'], ['Discretion', '/discretion'], ['Private Enquiries', '/private-enquiries']];
+const FOOT = [['Our Services', '/our-services'], ['Our Approach', '/our-approach'], ['Discretion', '/discretion'], ['Private Enquiries', '/private-enquiries'], ['About', '/about']];
 const cur = (href, path) => href === path ? ' aria-current="page"' : '';
 
 const header = path => `<a class="skip" href="#main">Skip to content</a>
 <header class="header"><a class="home" href="/"${cur('/', path)}>${logo('black')}</a>
-<nav class="nav" aria-label="Main">${NAV.map(([t, h], i) => i < 2 ? `<a href="${h}"${cur(h, path)}>${t}</a>` : `<a class="nav-btn" href="${h}"${cur(h, path)}><span>${t}</span>${arrow}</a>`).join('')}</nav>
+<nav class="nav" aria-label="Main">${NAV.map(([t, h], i) => i < NAV.length - 1 ? `<a href="${h}"${cur(h, path)}>${t}</a>` : `<a class="nav-btn" href="${h}"${cur(h, path)}><span>${t}</span>${arrow}</a>`).join('')}</nav>
 <button class="menu-btn" type="button" aria-expanded="false" aria-controls="menu">Menu</button>
 <noscript><a class="menu-btn" href="#footer-nav">Menu</a></noscript></header>
 <div class="menu" id="menu" hidden><nav aria-label="Mobile">${[...NAV, ['About', '/about']].map(([t, h]) => `<a href="${h}"${cur(h, path)}>${t}</a>`).join('')}</nav>
@@ -84,7 +85,7 @@ export function page({path, title, description, body, head = '', scripts = [], o
 <link rel="preload" href="/assets/fonts/bodoni-moda-400.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/assets/fonts/dm-sans-400.woff2" as="font" type="font/woff2" crossorigin>
 ${head}${opening ? '<script src="/assets/intro.js"></script>' : ''}<link rel="stylesheet" href="/assets/site.css">${schema ? `
 <script type="application/ld+json">${JSON.stringify(schema).replace(/</g, '\\u003c')}</script>` : ''}
-<script src="/assets/site.js" defer></script>${scripts.map(s => `<script src="${s}" defer></script>`).join('')}
+<script src="/assets/site.js" defer></script><script src="/assets/visit.js" defer></script>${scripts.map(s => `<script src="${s}" defer></script>`).join('')}
 </head><body class="${cls}">
 ${opening ? door : ''}${header(path)}
 <main id="main" tabindex="-1">

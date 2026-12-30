@@ -53,6 +53,7 @@ main:focus,.received:focus{outline:0}
 .nav-btn .arrow{width:8px;height:8px;margin-top:4px}
 .nav-btn[aria-current]{border-color:var(--black);background:var(--black);color:var(--white)}
 @media(hover:hover){.nav a:not(.nav-btn):hover{background-size:100% 1px}.nav-btn:hover{background:var(--black);color:var(--white)}}
+@media(min-width:1000px) and (max-width:1279px){.nav{font-size:12.8px}.nav a+a{margin-left:28px}.nav .nav-btn{width:auto;margin-left:32px;padding-left:16px;padding-right:16px}}
 .menu-btn,.menu{display:none}
 body:has(main>.legal) .header{border-bottom:1px solid var(--line)}
 
@@ -125,6 +126,23 @@ h1 .fit{font-size:calc(56*var(--u));line-height:calc(68*var(--u));letter-spacing
 .columns .eyebrow{font-size:11.2px;letter-spacing:.12em}
 .editorial>.wrap>.columns{margin-top:calc(84*var(--u))}
 .editorial:has(.columns.text){padding-bottom:calc(60*var(--u))}
+
+
+/* Discretion by Principle: a car that emerges from the dark, the text, and the brand signature */
+.discretion-image{position:relative;aspect-ratio:2/1;max-height:calc(640*var(--u));width:100%}
+.discretion-image picture,.discretion-image img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.discretion-image::after{content:"";position:absolute;inset:auto 0 0;height:34%;background:linear-gradient(rgba(0,0,0,0),var(--black))}
+.discretion-image figcaption{z-index:1;position:absolute;right:calc(77*var(--u));bottom:calc(84*var(--u));font-size:9.6px;line-height:14px;letter-spacing:.135em;text-transform:uppercase;color:var(--line)}
+.discretion-image figcaption a{text-decoration:none}
+.discretion-image figcaption a:hover{text-decoration:underline}
+.discretion .split{position:relative;margin-top:calc(-24*var(--u))}
+.discretion h1{margin-top:calc(22*var(--u))}
+.discretion .split-b{padding-top:calc(46*var(--u));max-width:600px}
+.split-b p.discretion-lead{font-family:var(--serif);font-size:calc(29*var(--u));line-height:1.38;margin-bottom:32px;text-wrap:balance}
+.signature{padding:calc(168*var(--u)) 0 calc(176*var(--u));font-family:var(--serif);font-size:calc(92*var(--u));line-height:1.12;letter-spacing:-.012em;color:var(--white)}
+.signature span{display:block;white-space:nowrap}
+.motto .split-a{padding-right:calc(24*var(--u))}
+.motto .h2{max-width:none}
 
 /* Inner mastheads */
 .masthead{padding:calc(92*var(--u)) 0 calc(96*var(--u))}
@@ -250,7 +268,7 @@ mark{-webkit-box-decoration-break:clone;box-decoration-break:clone;background:va
  .btn{padding-top:13px}
  .hero .eyebrow{font-size:11px;letter-spacing:.12em}
  .hero h1{margin-top:21.5px}
- .hero h1,.masthead h1{font-size:calc(49*var(--m));line-height:calc(55.5*var(--m))}
+ .hero h1,.masthead h1,.discretion h1{font-size:calc(49*var(--m));line-height:calc(55.5*var(--m))}
  h1 .fit{font-size:calc(42.4*var(--m));line-height:calc(52*var(--m));letter-spacing:-.004em}
  .lead{margin-top:21.5px;max-width:23.5em;font-size:15.5px;line-height:24px;letter-spacing:.015em}
  .hero .btn{width:241px;margin-top:23px;padding-top:13px}
@@ -291,6 +309,16 @@ mark{-webkit-box-decoration-break:clone;box-decoration-break:clone;background:va
  .column p:last-child{max-width:34em;margin-top:2px}
  .editorial>.wrap>.columns{margin-top:48px}
  .editorial:has(.columns.text){padding-bottom:36px}
+
+ .discretion-image{aspect-ratio:430/285;max-height:560px}
+ .discretion-image img{object-position:46% 50%}
+ .discretion-image figcaption{right:23px;bottom:12px;font-size:9px;letter-spacing:.1em}
+ .discretion .split{margin-top:0;padding-top:30px}
+ .discretion h1{margin-top:18.5px}
+ .discretion .split-b{padding-top:26px;max-width:620px}
+ .split-b p.discretion-lead{font-size:23px;line-height:1.42;letter-spacing:0;margin-bottom:28px}
+ .signature{padding:92px 0 100px;font-size:calc(33*var(--m));line-height:1.24;letter-spacing:-.014em}
+ .motto .split-a{padding-right:0}
 
  .masthead{padding:36.5px 4px 48px}
  .masthead h1{margin-top:18.5px}
@@ -379,7 +407,40 @@ mark{-webkit-box-decoration-break:clone;box-decoration-break:clone;background:va
 .admin dl{display:grid;grid-template-columns:minmax(110px,170px) 1fr;gap:6px 18px;margin:0;font-size:15px}
 .admin dt{color:var(--muted)}.admin dd{margin:0;color:var(--black);white-space:pre-wrap;overflow-wrap:anywhere}
 .admin .form-status:not(:empty){margin-top:20px}
+.tabs{display:flex;gap:28px;margin-top:36px;border-bottom:1px solid var(--line)}
+.tabs a{padding:12px 0 13px;margin-bottom:-1px;font-size:15px;color:var(--muted);text-decoration:none;border-bottom:2px solid transparent}
+.tabs a[aria-current]{color:var(--black);border-color:var(--black)}
+.admin .tabs+div h1{margin-top:32px}#stats-view h1{margin-top:32px}
+.periods{display:grid;grid-template-columns:repeat(4,1fr);max-width:480px;margin-top:20px;border:1px solid var(--black)}
+.periods button{min-height:44px;padding:0 4px;border:0;border-left:1px solid var(--black);background:var(--white);color:var(--black);font:inherit;font-size:14px;cursor:pointer}
+.periods button:first-child{border-left:0}
+.periods button[aria-pressed=true]{background:var(--black);color:var(--white)}
+#stats{transition:opacity .2s}#stats[aria-busy=true]{opacity:.45}
+.admin .figures{display:grid;grid-template-columns:repeat(4,1fr);gap:0 24px;margin-top:36px}
+.figures dt{font-size:14px}.admin .figures dd{font-size:36px;line-height:1.25;letter-spacing:-.02em;white-space:nowrap}
+.admin #stats h2{margin:52px 0 12px}
+.readout{min-height:24px;margin:0 0 14px;font-size:15px}
+.chart{display:flex;align-items:flex-end;height:170px;border-bottom:1px solid var(--muted);touch-action:pan-y;cursor:default}
+.chart i{flex:1;display:flex;align-items:flex-end;justify-content:center;height:100%;padding:0 1px}
+.chart b{display:block;width:100%;max-width:24px;background:var(--black);border-radius:2px 2px 0 0}
+.chart.touched i:not(.on) b{background:var(--line)}
+.chart-ends{display:flex;justify-content:space-between;margin-top:8px;font-size:13px;color:var(--muted)}
+.admin details{margin-top:16px;font-size:14px}.admin summary{cursor:pointer;padding:8px 0;color:var(--muted)}
+.admin table{border-collapse:collapse;min-width:240px}.admin th,.admin td{padding:6px 28px 6px 0;text-align:left;font-weight:400;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+.bars{list-style:none;margin:0;padding:0}
+.bars li{display:grid;grid-template-columns:1fr auto;gap:2px 20px;padding:12px 0 14px;border-top:1px solid var(--line);font-size:16px;color:var(--black)}
+.bars small{grid-column:1/-1;font-size:14px;color:var(--muted)}
+.bars b{grid-column:1/-1;height:6px;min-width:2px;margin-top:4px;background:var(--black);border-radius:0 2px 2px 0}
+.visit{display:grid;grid-template-columns:1fr auto;gap:2px 20px;padding:16px 0 18px;border-top:1px solid var(--line)}
+.visit p{margin:0;font-size:14px;color:var(--muted)}.visit strong{font-weight:400;font-size:18px;color:var(--black)}
+.visit .where{grid-column:1/-1;font-size:14px;color:var(--text,#333);line-height:1.55}
+.admin .fineprint{margin-top:52px;padding-top:18px;border-top:1px solid var(--line);font-size:14px;line-height:1.6;color:var(--muted)}
+@media(max-width:600px){.admin .figures{grid-template-columns:1fr 1fr;gap:22px 24px}.chart{height:150px}}
 
 @media(prefers-reduced-motion:no-preference){@view-transition{navigation:auto}html{scroll-behavior:smooth}::view-transition-old(root),::view-transition-new(root){animation-duration:.28s}}
+/* The light comes up in the garage, once, when the page opens. The signature follows as it is scrolled into view, where the browser supports it. */
+@media(prefers-reduced-motion:no-preference){.discretion-image picture{animation:light-up 2.2s cubic-bezier(.3,0,.3,1) .15s both}
+ @supports(animation-timeline:view()){.signature{animation:light-up linear both;animation-timeline:view();animation-range:entry 20% cover 42%}}}
+@keyframes light-up{from{opacity:0}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
 @media print{.header .nav,.menu-btn,.footer-nav,.hero-image{display:none}}
