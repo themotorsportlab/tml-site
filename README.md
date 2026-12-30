@@ -3,7 +3,7 @@
 Webbplatsen themotorsportlab.com: oberoende internationell sourcing och förmedling av fordon. Statiska sidor, självhostade typsnitt och två små serverfunktioner för formulär. Inga tredjepartstjänster i webbläsaren.
 
 ## Innan publicering
-`site/company.json` innehåller allt som måste bekräftas: företagsnamn, organisationsnummer, postadress, godkänd Privacy Policy och godkända Terms. Startsidans foto är taget av Patrick Decker (Unsplash-licens), vilket anges i Terms. Förhandsvisningar byggs alltid, men den publika versionen stoppas tills allt är ifyllt. `npm run check` visar vad som återstår. Sätt `registrationNumber` till `false` om numret inte ska visas.
+`site/company.json` innehåller allt som måste bekräftas: företagsnamn, organisationsnummer, postadress, godkänd Privacy Policy och godkända Terms. Startsidans foto är taget av Patrick Decker (Unsplash-licens), vilket anges i Terms. Garagebilden i Discretion by Principle är en datorgenererad scen, gjord för The Motorsport Lab, och anges också i Terms. Förhandsvisningar byggs alltid, men den publika versionen stoppas tills allt är ifyllt. `npm run check` visar vad som återstår. Sätt `registrationNumber` till `false` om numret inte ska visas.
 
 ## Ändra innehåll
 | Vad | Var |
@@ -15,6 +15,13 @@ Webbplatsen themotorsportlab.com: oberoende internationell sourcing och förmedl
 | Öppningsanimationen | `site/static/assets/intro.js` och avsnittet Opening i `site.css` |
 | Bilder | `site/static/assets/img/` (bredderna 640, 960, 1280 och största, i avif och webp) |
 | Gamla adresser | `netlify.toml` |
+
+## Diskretion och villkor i texterna
+- Sidan visar aldrig genomförda affärer, kunder, kundlistor, belopp, omdömen eller bilder från uppdrag.
+- Förmedlingsarvodet betalas bara efter ett genomfört förvärv. Resor och oberoende besiktningar avtalas separat i förväg. Köpeskillingen hanteras aldrig, och transport ingår inte.
+- Databasen beskrivs som stöd för research om fordon, aldrig som ett register över personer. Vad den faktiskt innehåller ska stå korrekt i Privacy Policy.
+
+`npm test` stoppar bygget om villkoren försvinner eller om äldre formuleringar kommer tillbaka.
 
 ## Förfrågningar
 Formuläret på `/private-enquiries` sparar förfrågan i Netlify Blobs och mejlar den till daniel@themotorsportlab.com. Besökaren får en bekräftelse först när mejlservern har tagit emot mejlet. Förfrågningar kan läsas och raderas på `/admin`, där det också finns en knapp för testmejl.

@@ -47,7 +47,7 @@ export function receipt(f, ref, at) {
       body: `<tr><td class="pad" style="padding:46px 40px 20px"><p class="text" style="${p}">${esc(hello)}</p><p class="text" style="${p}">Your enquiry has reached us and will be treated in confidence.</p><p class="text" style="${p}">${NEXT[f.type]}</p></td></tr>
 <tr><td class="pad" style="padding:16px 40px 14px">${rows(facts.map(([k, v]) => [k, esc(v)]))}</td></tr>
 <tr><td class="pad" style="padding:0 40px"><div class="line" style="border-top:1px solid #d0d0d0;font-size:0;line-height:0">&nbsp;</div></td></tr>
-<tr><td class="pad" style="padding:34px 40px 0"><p class="ink" style="margin:0;color:#000000;font:400 24px/34px ${SERIF}">A considered process.<br>A transparent arrangement.</p></td></tr>
+<tr><td class="pad" style="padding:34px 40px 0"><p class="ink" style="margin:0;color:#000000;font:400 24px/34px ${SERIF}">Exceptional automobiles.<br>Extraordinary discretion.</p></td></tr>
 <tr><td class="pad" style="padding:28px 40px 30px">${button('Our Approach &nbsp;&#8594;', URL + '/our-approach')}</td></tr>
 <tr><td class="pad" style="padding:0 40px 50px"><p class="dim" style="margin:0;color:#555555;font:400 14px/23px ${SANS}">Should you wish to add anything in the meantime, you are welcome to reply to this email.</p></td></tr>`,
       footer: `<span style="color:#ffffff;font:400 24px/32px ${SERIF}">Daniel Jarenmark</span><br>Founder &amp; Acquisition Advisor

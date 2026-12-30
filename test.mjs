@@ -101,3 +101,10 @@ test('no trace of the former identity, no colour and no third-party resources', 
   const css = readFileSync('site/static/assets/site.css', 'utf8'); for (const c of css.match(/#[0-9a-f]{3,6}\b/gi)) assert.ok(allowed.has(c.toLowerCase()), c);
   for (const f of walk('site').filter(f => /\.(mjs|js|css|html|json|svg)$/.test(f) && !f.endsWith('webauthn.js'))) assert.ok(!/TML\/|ff925e|barlow|youtube|tiktok|googleapis|hotmail/i.test(readFileSync(f, 'utf8')), f);
 });
+test('the website keeps to what has been decided about discretion, fees and scope', () => {
+  const text = Object.fromEntries(pages.map(p => [p.path, p.body().replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ')])), all = Object.values(text).join(' ');
+  assert.ok(/Discretion by Principle/.test(text['/discretion']) && text['/discretion'].includes('Exceptional automobiles. Extraordinary discretion.'));
+  for (const p of ['/', '/our-approach', '/about']) assert.ok(pages.find(x => x.path === p).body().includes('href="/discretion"'), p);
+  for (const p of ['/', '/our-approach', '/terms']) { assert.match(text[p], /brokerage fee is (agreed in writing( before work begins)?[. ]+(It|and) is )?payable only following a successfully completed acquisition/, p); assert.match(text[p], /do not provide transportation, shipping or logistics services/, p); }
+  assert.ok(!/fixed fee|success-based|our clients include|years of experience|testimonials? from/i.test(all));
+});
