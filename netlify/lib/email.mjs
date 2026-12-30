@@ -42,7 +42,7 @@ export function receipt(f, ref, at) {
   const p = 'margin:0 0 18px;color:#333333;font:400 17px/28px ' + SANS;
   return {
     subject: 'Your private enquiry to The Motorsport Lab',
-    text: [hello, '', 'Thank you for your enquiry. It has reached us and will be treated in confidence.', '', NEXT[f.type], '', ...facts.map(r => r.join(': ')), '', 'Should you wish to add anything in the meantime, you are welcome to reply to this email.', '', 'Daniel Jarenmark', 'Founder & Acquisition Advisor', '', 'The Motorsport Lab', 'Automotive Sourcing & Brokerage', 'Based in Sweden. Operating worldwide.', URL].join('\n'),
+    text: [hello, '', 'Thank you for your enquiry. It has reached us and will be treated in confidence.', '', NEXT[f.type], '', ...facts.map(r => r.join(': ')), '', 'Should you wish to add anything in the meantime, you are welcome to reply to this email.', '', 'Daniel Jarenmark', 'Founder & Head of Private Clients', '', 'The Motorsport Lab', 'Automotive Sourcing & Brokerage', 'Based in Sweden. Operating worldwide.', URL].join('\n'),
     html: shell({lang: 'en-GB', title: 'Your private enquiry', preheader: 'It has reached us and will be treated in confidence.', image: 'header', alt: 'The Motorsport Lab. Thank you for your enquiry.',
       body: `<tr><td class="pad" style="padding:46px 40px 20px"><p class="text" style="${p}">${esc(hello)}</p><p class="text" style="${p}">Your enquiry has reached us and will be treated in confidence.</p><p class="text" style="${p}">${NEXT[f.type]}</p></td></tr>
 <tr><td class="pad" style="padding:16px 40px 14px">${rows(facts.map(([k, v]) => [k, esc(v)]))}</td></tr>
@@ -50,7 +50,7 @@ export function receipt(f, ref, at) {
 <tr><td class="pad" style="padding:34px 40px 0"><p class="ink" style="margin:0;color:#000000;font:400 24px/34px ${SERIF}">Exceptional automobiles.<br>Extraordinary discretion.</p></td></tr>
 <tr><td class="pad" style="padding:28px 40px 30px">${button('Our Approach &nbsp;&#8594;', URL + '/our-approach')}</td></tr>
 <tr><td class="pad" style="padding:0 40px 50px"><p class="dim" style="margin:0;color:#555555;font:400 14px/23px ${SANS}">Should you wish to add anything in the meantime, you are welcome to reply to this email.</p></td></tr>`,
-      footer: `<span style="color:#ffffff;font:400 24px/32px ${SERIF}">Daniel Jarenmark</span><br>Founder &amp; Acquisition Advisor
+      footer: `<span style="color:#ffffff;font:400 24px/32px ${SERIF}">Daniel Jarenmark</span><br>Founder &amp; Head of Private Clients
 <div style="border-top:1px solid #555555;margin:24px 0 22px;font-size:0;line-height:0">&nbsp;</div>
 <span style="color:#ffffff;${label}">The Motorsport Lab</span><br>Automotive Sourcing &amp; Brokerage<br>Based in Sweden. Operating worldwide.<br><br><a href="mailto:daniel@themotorsportlab.com" style="color:#ffffff;text-decoration:none">daniel@themotorsportlab.com</a><br><a href="${URL}" style="color:#ffffff;text-decoration:none">themotorsportlab.com</a>`}),
     attachments: [attachment('header')],
