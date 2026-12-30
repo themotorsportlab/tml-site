@@ -24,11 +24,18 @@ Webbplatsen themotorsportlab.com: oberoende internationell sourcing och förmedl
 `npm test` stoppar bygget om villkoren försvinner eller om äldre formuleringar kommer tillbaka.
 
 ## Förfrågningar
-Formuläret på `/private-enquiries` sparar förfrågan i Netlify Blobs och mejlar den till daniel@themotorsportlab.com. Besökaren får en bekräftelse först när mejlservern har tagit emot mejlet. Förfrågningar kan läsas och raderas på `/admin`, där det också finns en knapp för testmejl.
+Formuläret på `/private-enquiries` sparar förfrågan i Netlify Blobs och mejlar den till daniel@themotorsportlab.com. Besökaren får en bekräftelse först när Microsoft 365 har tagit emot mejlet. Förfrågningar kan läsas och raderas på `/admin`, där det också finns en knapp för testmejl.
 
 Mejlens utseende och text finns i `netlify/lib/email.mjs`. Bilden överst i kundmejlet är inbakad i `netlify/lib/email-images.mjs`.
 
-Miljövariabler i Netlify: `ADMIN_PASSWORD`, `SMTP_USER`, `SMTP_PASS` och valfritt `ENQUIRY_NOTIFY`. Variablerna för Stripe används inte längre.
+Miljövariabler i Netlify: `ADMIN_PASSWORD`, `MS_TENANT_ID`, `MS_CLIENT_ID`, `MS_CLIENT_SECRET` och valfritt `MS_SENDER` (postlådan som skickar, annars daniel@themotorsportlab.com). `SMTP_USER`, `SMTP_PASS`, `SMTP_HOST`, `SMTP_PORT` och `ENQUIRY_NOTIFY` från Porkbun och variablerna för Stripe används inte längre.
+
+### Mejl genom Microsoft 365
+All mejl från webbplatsen skickas i `netlify/lib/graph.mjs` med Microsoft Graph och OAuth 2.0. En egen app i Entra har ingen behörighet där, utan bara rollen Application Mail.Send i Exchange Online för den postlåda som skickar.
+
+- Klienthemligheten har ett slutdatum. När den går ut slutar mejlen att skickas, men förfrågningarna sparas och syns i admin. Byt den i god tid.
+- Loggen i Netlify visar `mail accepted` eller `mail failed` med referensnumret och Microsofts felkod. Den innehåller aldrig adresser, text eller hemligheter.
+- `mail accepted` betyder att Exchange Online har tagit emot mejlet. Studsar det senare kommer studsen till postlådan som skickade.
 
 TML Broker-appen och dess databas är helt separata och får aldrig kopplas till det här projektet.
 

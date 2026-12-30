@@ -1,7 +1,8 @@
 // Easier admin sign-in: passkeys (Face ID / Touch ID) and a one-time email link to the company mailbox.
 import {randomBytes} from 'node:crypto';
 import {generateAuthenticationOptions, verifyAuthenticationResponse} from '@simplewebauthn/server';
-import {mailConfig, transportFor} from './mailer.mjs';
+import {mailConfig, transportFor, FROM} from './mailer.mjs';
+import {reason} from './graph.mjs';
 
 const KEYS = 'passkeys', TTL = 5 * 60 * 1000, LINK_TTL = 15 * 60 * 1000;
 const u8 = s => new Uint8Array(Buffer.from(s, 'base64url'));
@@ -42,15 +43,15 @@ export async function login(store, url, body) {
 // One-time sign-in link, always sent to the company's own address (never to an address from the request).
 export async function sendLink(store, url, env, transport) {
   const cfg = mailConfig(env);
-  if (!cfg) return {error: 'Mejl är inte inställt (SMTP saknas).'};
+  if (!cfg) return {error: 'Mejl är inte inställt i Netlify.'};
   const t = randomBytes(24).toString('hex');
   await store.setJSON('link-' + t, {exp: Date.now() + LINK_TTL});
   const link = `${url.origin}/api/admin/link?t=${t}`;
   try {
     await transportFor(cfg, transport)
-      .sendMail({from: {name: 'The Motorsport Lab', address: cfg.user}, to: cfg.notify, subject: 'Inloggningslänk till adminpanelen',
+      .sendMail({from: FROM(cfg), to: cfg.notify, subject: 'Inloggningslänk till adminpanelen',
         text: `Tryck på länken för att logga in i adminpanelen. Den fungerar en gång och i 15 minuter:\n\n${link}\n\nHar du inte bett om den här länken kan du strunta i mejlet. Ingen kommer in utan att trycka på länken.`});
-  } catch (err) { console.error('link mail failed', err?.message); return {error: 'Kunde inte skicka mejlet.'}; }
+  } catch (err) { console.error(`mail failed: sign-in-link ${reason(err)}`); return {error: 'Kunde inte skicka mejlet.'}; }
   return {ok: true, to: cfg.notify.replace(/^(.).*(@.*)$/, '$1…$2')};
 }
 export async function useLink(store, t) {

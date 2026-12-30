@@ -1,4 +1,4 @@
-// Private enquiries: validated, stored, then emailed. `mailed` is true only when the mail server has accepted the message.
+// Private enquiries: validated, stored, then emailed. `mailed` (to the company) and `confirmed` (to the sender) are true only when Exchange Online has accepted that message.
 import {randomBytes} from 'node:crypto';
 import {locked, failed} from './auth.mjs';
 import {enquiryMails} from './mailer.mjs';
@@ -37,7 +37,7 @@ export async function enquiry(req, {env, stores, ip, transport, now = Date.now()
   const at = new Date(now).toISOString();
   const ref = 'E-' + at.slice(2, 10).replace(/-/g, '') + '-' + randomBytes(3).toString('hex').toUpperCase();
   await stores.enquiries.setJSON(`enq-${at}-${ref}`, {...f, ref, at});
-  return json(200, {ok: true, ref, mailed: await enquiryMails(f, ref, env, transport, now)});
+  return json(200, {ok: true, ref, ...await enquiryMails(f, ref, env, transport, now)});
 }
 
 export async function listEnquiries(store) {
