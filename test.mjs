@@ -8,7 +8,7 @@ import {unsubscribe} from './netlify/lib/unsubscribe.mjs';
 import {admin} from './netlify/lib/admin.mjs';
 import {visit, stats, tidy, PAGES} from './netlify/lib/visits.mjs';
 import {outstanding} from './site/check.mjs';
-import {trimmed, page} from './site/lib.mjs';
+import {trimmed, page, company} from './site/lib.mjs';
 import pages from './site/pages.mjs';
 
 const site = 'https://example.com';
@@ -142,4 +142,8 @@ test('the statistics require a session and mark the owner’s own browser', asyn
   const cookie = (await admin(post('/api/admin/login', {password: 'correct horse battery'}), d)).headers.get('set-cookie').split(';')[0];
   const r = await admin(post('/api/admin/stats', {period: 7}, {cookie}), d); assert.equal((await r.json()).visitors, 0); assert.match(r.headers.get('set-cookie'), /^tml_own=1; Path=\/api\/visit; HttpOnly/);
   assert.ok(!/setItem|document\.cookie|indexedDB/.test(readFileSync('site/static/assets/visit.js', 'utf8')));
+});
+test('both founders can be reached from every page', () => {
+  assert.ok(company.people.length && company.people.every(p => p.name && p.role && /@themotorsportlab\.com$/.test(p.email)));
+  for (const p of pages) for (const {email} of company.people) assert.ok(page({...p, body: p.body()}).includes('mailto:' + email), p.path);
 });
