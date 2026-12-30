@@ -31,7 +31,7 @@ Mejlens utseende och text finns i `netlify/lib/email.mjs`. Bilden överst i kund
 Miljövariabler i Netlify: `ADMIN_PASSWORD`, `MS_TENANT_ID`, `MS_CLIENT_ID`, `MS_CLIENT_SECRET` och valfritt `MS_SENDER` (postlådan som skickar, annars daniel@themotorsportlab.com). `SMTP_USER`, `SMTP_PASS`, `SMTP_HOST`, `SMTP_PORT` och `ENQUIRY_NOTIFY` från Porkbun och variablerna för Stripe används inte längre.
 
 ### Mejl genom Microsoft 365
-All mejl från webbplatsen skickas i `netlify/lib/graph.mjs` med Microsoft Graph och OAuth 2.0. En egen app i Entra har ingen behörighet där, utan bara rollen Application Mail.Send i Exchange Online för den postlåda som skickar.
+All mejl från webbplatsen skickas i `netlify/lib/graph.mjs` med Microsoft Graph och OAuth 2.0. En egen app i Entra har programbehörigheten Mail.Send och ingen annan. Den kan inte läsa mejl. Behörigheten kan begränsas till en postlåda med RBAC for Applications i Exchange Online, och då ska Mail.Send i Entra tas bort.
 
 - Klienthemligheten har ett slutdatum. När den går ut slutar mejlen att skickas, men förfrågningarna sparas och syns i admin. Byt den i god tid.
 - Loggen i Netlify visar `mail accepted` eller `mail failed` med referensnumret och Microsofts felkod. Den innehåller aldrig adresser, text eller hemligheter.

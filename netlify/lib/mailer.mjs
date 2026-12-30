@@ -47,7 +47,7 @@ export async function withdrawMails(f, ref, at, env, transport) {
 const ADVICE = {
   AADSTS7000222: 'Klienthemligheten har gått ut. Skapa en ny i Entra och byt MS_CLIENT_SECRET i Netlify.', AADSTS7000215: 'Fel klienthemlighet. Kontrollera MS_CLIENT_SECRET i Netlify.',
   AADSTS700016: 'Appen finns inte i er Microsoft 365. Kontrollera MS_CLIENT_ID.', AADSTS90002: 'Okänd organisation. Kontrollera MS_TENANT_ID.',
-  ErrorAccessDenied: 'Appen får inte skicka från den här postlådan. Kontrollera rolltilldelningen i Exchange.', ErrorInvalidUser: 'Postlådan finns inte. Kontrollera MS_SENDER.',
+  ErrorAccessDenied: 'Appen får inte skicka från den här postlådan. Kontrollera att Mail.Send är beviljad i Entra.', ErrorInvalidUser: 'Postlådan finns inte. Kontrollera MS_SENDER.',
 };
 export async function testMail(env, transport) {
   const cfg = mailConfig(env);

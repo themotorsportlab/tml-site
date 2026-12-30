@@ -221,7 +221,7 @@ test('the old mail server is gone and no Microsoft setting reaches the browser',
 test('the test message explains the likely faults', async () => {
   const d = setup(), send = answer => { const env = {...d.env, MS_CLIENT_SECRET: 'not-a-real-secret-' + ++nth}; return quiet(() => testMail(env, graphTransport(mailConfig(env), microsoft(answer).f))); };
   assert.deepEqual((await send()).value, {ok: true, to: 'daniel@themotorsportlab.com'});
-  assert.match((await send({send: () => reply(403, {error: {code: 'ErrorAccessDenied'}})})).value.error, /rolltilldelningen/);
+  assert.match((await send({send: () => reply(403, {error: {code: 'ErrorAccessDenied'}})})).value.error, /Mail\.Send/);
   assert.match((await send({token: () => reply(401, {error_codes: [7000222]})})).value.error, /gått ut/);
   assert.match((await testMail({}, undefined)).error, /MS_TENANT_ID/);
 });

@@ -1,5 +1,5 @@
 // Sends mail as one Microsoft 365 mailbox through Microsoft Graph, signed in as a dedicated Entra application (OAuth 2.0 client credentials).
-// The application has no Graph permission in Entra. Exchange Online grants it "Application Mail.Send" for the sending mailbox alone (RBAC for Applications).
+// The application holds one permission, Mail.Send (application), granted in Entra. It cannot read mail.
 // The credentials are read from Netlify's environment on the server. Nothing here logs an address, a message, a token or the secret.
 import nodemailer from 'nodemailer';
 
