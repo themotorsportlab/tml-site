@@ -32,6 +32,14 @@ Miljövariabler i Netlify: `ADMIN_PASSWORD`, `SMTP_USER`, `SMTP_PASS` och valfri
 
 TML Broker-appen och dess databas är helt separata och får aldrig kopplas till det här projektet.
 
+## Statistik
+`/admin#statistik` visar besökare, tid per besök, länder, sidor och de senaste besöken. Koden finns i `netlify/lib/visits.mjs` och `site/static/assets/visit.js`.
+
+- Inga kakor och inget sparas i besökarens enhet. IP-adressen sparas aldrig. Den används bara tillsammans med en slumpnyckel som byts varje dag för att hålla ihop ett besök.
+- `visits-nightly` körs varje natt: den tar bort nycklar och koder för dagar som är avslutade, och statistik som är äldre än tolv månader.
+- Robotar, förhandsvisningar, webbläsare som skickar Do Not Track eller Global Privacy Control och den webbläsare som är inloggad i admin räknas inte.
+- Ändras det som sparas måste även Privacy Policy ändras.
+
 ## Tidigare webbplats
 Mediasajten med webbshop finns i grenen `archive/media-studio-2026-12`. Order, prenumeranter och tidigare förfrågningar ligger orörda i Netlify Blobs. `/withdraw` finns kvar för kunder som köpt i webbshoppen och har ångerrätt.
 

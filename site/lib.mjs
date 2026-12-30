@@ -85,7 +85,7 @@ export function page({path, title, description, body, head = '', scripts = [], o
 <link rel="preload" href="/assets/fonts/bodoni-moda-400.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/assets/fonts/dm-sans-400.woff2" as="font" type="font/woff2" crossorigin>
 ${head}${opening ? '<script src="/assets/intro.js"></script>' : ''}<link rel="stylesheet" href="/assets/site.css">${schema ? `
 <script type="application/ld+json">${JSON.stringify(schema).replace(/</g, '\\u003c')}</script>` : ''}
-<script src="/assets/site.js" defer></script>${scripts.map(s => `<script src="${s}" defer></script>`).join('')}
+<script src="/assets/site.js" defer></script><script src="/assets/visit.js" defer></script>${scripts.map(s => `<script src="${s}" defer></script>`).join('')}
 </head><body class="${cls}">
 ${opening ? door : ''}${header(path)}
 <main id="main" tabindex="-1">

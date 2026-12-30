@@ -8,9 +8,12 @@ async function api(action, data) {
   return j;
 }
 const show = signedIn => { $('#app').hidden = !signedIn; $('#login').hidden = signedIn; };
+// The two views of the admin page, chosen by the address: /admin and /admin#statistik.
+const view = () => { const stats = location.hash === '#statistik'; $('#stats-view').hidden = !stats; $('#inbox-view').hidden = stats; document.querySelectorAll('.tabs a').forEach(t => { if ((t.hash === '#statistik') === stats) t.setAttribute('aria-current', 'page'); else t.removeAttribute('aria-current'); }); if (stats && !$('#app').hidden) window.loadStats?.(); };
+addEventListener('hashchange', () => { view(); scrollTo(0, 0); });
 const el = (tag, text, cls) => { const n = document.createElement(tag); if (text !== undefined) n.textContent = text; if (cls) n.className = cls; return n; };
 async function load() {
-  const j = await api('inbox'); show(true);
+  const j = await api('inbox'); show(true); view();
   const list = $('#list'); list.replaceChildren();
   if (!j.enquiries.length) list.append(el('p', 'Inga förfrågningar än.', 'notice'));
   for (const e of j.enquiries) {

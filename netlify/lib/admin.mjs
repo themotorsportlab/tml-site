@@ -1,7 +1,8 @@
-// /api/admin/*: sign-in and the enquiry inbox. Every action except sign-in requires the signed, HttpOnly session cookie.
+// /api/admin/*: sign-in, the enquiry inbox and the visitor statistics. Every action except sign-in requires the signed, HttpOnly session cookie.
 import {issue, clear, verify, checkPassword, locked, failed, reset, password} from './auth.mjs';
 import {testMail} from './mailer.mjs';
 import {listEnquiries, deleteEnquiry} from './enquiry.mjs';
+import {stats, OWN} from './visits.mjs';
 import * as pk from './passkey.mjs';
 import {json} from './deps.mjs';
 
@@ -45,7 +46,8 @@ export async function admin(req, {env, stores, ip, transport}) {
   if (action === 'logout') return json(200, {ok: true}, {'Set-Cookie': clear()});
   if (!verify(req, env)) return json(401, {error: 'Logga in'});
 
-  if (action === 'inbox') return json(200, {ok: true, enquiries: await listEnquiries(stores.enquiries), subscribers: await subscribers(stores.subs)});
+  if (action === 'inbox') return json(200, {ok: true, enquiries: await listEnquiries(stores.enquiries), subscribers: await subscribers(stores.subs)}, {'Set-Cookie': OWN});
+  if (action === 'stats') return json(200, {ok: true, ...await stats(stores.visits, (await body(req)).period)}, {'Set-Cookie': OWN});
   if (action === 'enquiry-delete') return await deleteEnquiry(stores.enquiries, (await body(req)).key) ? json(200, {ok: true}) : json(400, {error: 'Okänd förfrågan'});
   if (action === 'testmail') { const r = await testMail(env, transport); return json(r.ok ? 200 : 400, r); }
   return json(404, {error: 'Okänd åtgärd'});
