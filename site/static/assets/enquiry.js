@@ -36,6 +36,7 @@
   const adapt = () => {
     const v = VARIANTS[type()];
     $('form-body').hidden = !v;
+    $('partner').hidden = type() !== 'partnership';
     if (!v) return;
     $('form-title').textContent = v.title;
     for (const n of ['vehicle', 'spec', 'price', 'location', 'message']) {
