@@ -1,8 +1,8 @@
 // The public pages. Text is edited here; structure and styling live in lib.mjs and static/assets/site.css.
 import {readFileSync} from 'node:fs';
-import {hero, editorial, columns, picture, enquire, button, link, eyebrow, preload, company, mails, SITE, esc, arrow} from './lib.mjs';
+import {hero, editorial, columns, picture, depth, enquire, button, link, eyebrow, preload, company, mails, SITE, esc, arrow} from './lib.mjs';
 
-const CLOSING = '<p class="closing"><span>A considered process.</span> <span>A transparent arrangement.</span> <span>A personal commitment to every acquisition.</span></p>';
+const CLOSING = '<p class="closing" data-rise><span>A considered process.</span> <span>A transparent arrangement.</span> <span>A personal commitment to every acquisition.</span></p>';
 
 const home = {
   path: '/', cls: 'is-home', opening: true, title: 'The Motorsport Lab | Private Automotive Brokerage',
@@ -19,16 +19,16 @@ const home = {
   body: () => [
     hero({label: 'International automotive sourcing', title: '<span>Exceptional</span> <span>vehicles.</span> <span class="fit">Discreetly sourced.</span>',
       lead: 'We help private clients, collectors and family offices worldwide to find, acquire and discreetly sell rare and distinguished vehicles.', cta: button('Private Enquiries', '/private-enquiries', 'on-black'),
-      image: 'hero', credit: true, alt: 'Headlamp, chrome bumper and bonnet of a classic Ferrari, seen from above'}),
+      image: 'hero', lamp: true, credit: true, alt: 'Headlamp, chrome bumper and bonnet of a classic Ferrari, seen from above'}),
     `<div class="trust"><p>Independent <i>·</i> Confidential <i>·</i> International</p><p>Based in Sweden <i>·</i> Operating worldwide</p></div>`,
-    `<section class="considered"><div class="wrap split"><div class="split-a">${eyebrow('A considered approach')}<h2 class="h2">For those who value the&nbsp;exceptional.</h2></div>
+    `<section class="considered"><div class="wrap split"><div class="split-a">${eyebrow('A considered approach')}<h2 class="h2" data-rise>For those who value the&nbsp;exceptional.</h2></div>
 <div class="split-b"><p>We specialise in exceptional collector cars, rare classics, hypercars, sports cars and historically significant competition vehicles. We search internationally, approach owners discreetly and bring the right parties together.</p><p>We hold no stock. Every engagement begins with the client.</p></div></div>
 ${columns([
     {label: 'For buyers', title: 'Vehicle sourcing', href: '/our-services#vehicle-sourcing', text: 'An international search for a specific vehicle, including those not publicly offered.'},
     {label: 'For owners', title: 'Private brokerage', href: '/our-services#private-brokerage', text: 'A discreet sale through considered introductions, without public advertising where agreed.'},
     {label: 'For both', title: 'Documentation and support', href: '/our-services#vehicle-documentation', text: 'Visual documentation, review of available records and assistance through to completion.'},
   ], 'services')}</section>`,
-    editorial({cls: 'black motto', label: 'Discretion by principle', title: 'Exceptional automobiles.<br>Extraordinary discretion.',
+    editorial({cls: 'black motto', motion: 'data-gleam', label: 'Discretion by principle', title: 'Exceptional automobiles.<br>Extraordinary discretion.',
       body: `<p>We believe that the acquisition of an extraordinary automobile is a private matter. We publish neither client lists nor completed transactions, and we do not use our clients’ acquisitions for marketing purposes.</p>${link('Discretion', '/discretion')}`}),
     editorial({cls: 'independence', label: 'Independence by design', title: 'An independent business model, built on discretion and transparency.',
       body: `<p>The Motorsport Lab is an intermediary, not a dealership. We act under a written mandate, and we are clear about how we work and how we are paid.</p>${link('Our Approach', '/our-approach')}`,
@@ -93,13 +93,13 @@ const approach = {
       body: `<p>Our business is built on discretion and clearly defined mandates. We are an intermediary, not a conventional dealership.</p>
 <p>We do not hold stock, so there is no vehicle we need to place. Our attention stays with the brief we have been given and with the merits of each opportunity.</p>`}),
     `<section class="terms-of-work"><div class="wrap">
-<article class="split" id="research"><div class="split-a">${eyebrow('Our research')}<h2 class="h3">Knowledge before enquiry.</h2></div><div class="split-b"><p>Our searches are supported by a proprietary automotive database, which we compile and maintain ourselves. It brings together publicly available information about vehicles of interest, and helps us to establish which examples may correspond to a client’s brief.</p><p>It informs our judgement and does not replace it. Every candidate is considered individually before it is presented.</p></div></article>
-<article class="split" id="private-owners"><div class="split-a">${eyebrow('Privately owned vehicles')}<h2 class="h3">A courteous approach.</h2></div><div class="split-b"><p>Many significant automobiles are never advertised. Where a privately owned vehicle corresponds to a brief, we may approach the owner or the owner’s representative, wherever in the world the vehicle is kept.</p><p>The approach is personal and confidential. We explain who we are and why we are writing, and an owner who does not wish to discuss a sale is left in peace.</p></div></article>
-<article class="split"><div class="split-a">${eyebrow('Client confidentiality')}<h2 class="h3">Your identity is yours to&nbsp;disclose.</h2></div><div class="split-b"><p>Preliminary enquiries and negotiations can be conducted without disclosing your identity to the other party. We do not publish client names or completed transactions.</p>${link('Discretion', '/discretion')}</div></article>
-<article class="split"><div class="split-a">${eyebrow('The mandate')}<h2 class="h3">Whom we represent.</h2></div><div class="split-b"><p>We may speak with both buyer and seller, but our mandate is always defined. The written agreement states whom we represent and who pays our fee.</p></div></article>
-<article class="split"><div class="split-a">${eyebrow('Our remuneration')}<h2 class="h3">Payable only on completion.</h2></div><div class="split-b"><p>Our brokerage fee is agreed in writing before work begins. It is payable only following a successfully completed acquisition.</p><p>Additional travel expenses and independent inspections are not part of the fee. They are agreed separately in advance.</p></div></article>
-<article class="split"><div class="split-a">${eyebrow('The purchase price')}<h2 class="h3">Settled directly between buyer and seller.</h2></div><div class="split-b"><p>The purchase price never passes through us. We do not receive, hold or forward funds intended for the vehicle itself. Buyer and seller settle with one another directly, on the terms they have agreed.</p><p>The arrangement is deliberate. It keeps our role clear, and it leaves no doubt as to what has been paid for the vehicle and what has been paid for our services.</p></div></article>
-<article class="split"><div class="split-a">${eyebrow('Transportation')}<h2 class="h3">Outside our mandate.</h2></div><div class="split-b"><p>We do not provide transportation, shipping or logistics services. Once an acquisition has been completed, these are arranged by the buyer with a provider of their own choosing.</p></div></article>
+<article class="split" id="research"><div class="split-a">${eyebrow('Our research')}<h2 class="h3" data-rise>Knowledge before enquiry.</h2></div><div class="split-b"><p>Our searches are supported by a proprietary automotive database, which we compile and maintain ourselves. It brings together publicly available information about vehicles of interest, and helps us to establish which examples may correspond to a client’s brief.</p><p>It informs our judgement and does not replace it. Every candidate is considered individually before it is presented.</p></div></article>
+<article class="split" id="private-owners"><div class="split-a">${eyebrow('Privately owned vehicles')}<h2 class="h3" data-rise>A courteous approach.</h2></div><div class="split-b"><p>Many significant automobiles are never advertised. Where a privately owned vehicle corresponds to a brief, we may approach the owner or the owner’s representative, wherever in the world the vehicle is kept.</p><p>The approach is personal and confidential. We explain who we are and why we are writing, and an owner who does not wish to discuss a sale is left in peace.</p></div></article>
+<article class="split"><div class="split-a">${eyebrow('Client confidentiality')}<h2 class="h3" data-rise>Your identity is yours to&nbsp;disclose.</h2></div><div class="split-b"><p>Preliminary enquiries and negotiations can be conducted without disclosing your identity to the other party. We do not publish client names or completed transactions.</p>${link('Discretion', '/discretion')}</div></article>
+<article class="split"><div class="split-a">${eyebrow('The mandate')}<h2 class="h3" data-rise>Whom we represent.</h2></div><div class="split-b"><p>We may speak with both buyer and seller, but our mandate is always defined. The written agreement states whom we represent and who pays our fee.</p></div></article>
+<article class="split"><div class="split-a">${eyebrow('Our remuneration')}<h2 class="h3" data-rise>Payable only on completion.</h2></div><div class="split-b"><p>Our brokerage fee is agreed in writing before work begins. It is payable only following a successfully completed acquisition.</p><p>Additional travel expenses and independent inspections are not part of the fee. They are agreed separately in advance.</p></div></article>
+<article class="split"><div class="split-a">${eyebrow('The purchase price')}<h2 class="h3" data-rise>Settled directly between buyer and seller.</h2></div><div class="split-b"><p>The purchase price never passes through us. We do not receive, hold or forward funds intended for the vehicle itself. Buyer and seller settle with one another directly, on the terms they have agreed.</p><p>The arrangement is deliberate. It keeps our role clear, and it leaves no doubt as to what has been paid for the vehicle and what has been paid for our services.</p></div></article>
+<article class="split"><div class="split-a">${eyebrow('Transportation')}<h2 class="h3" data-rise>Outside our mandate.</h2></div><div class="split-b"><p>We do not provide transportation, shipping or logistics services. Once an acquisition has been completed, these are arranged by the buyer with a provider of their own choosing.</p></div></article>
 ${CLOSING}</div></section>`,
     enquire(),
   ].join('\n'),
@@ -111,14 +111,14 @@ const discretion = {
   head: preload('garage'),
   body: () => [
     `<section class="discretion black">
-<figure class="discretion-image">${picture('garage', 'A long, low sports car beneath a dark cover in an unlit garage, with a line of light under the door', {eager: true})}<figcaption><a href="/terms#photography">Illustrative imagery</a></figcaption></figure>
+<figure class="discretion-image">${depth(picture('garage', 'A long, low sports car beneath a dark cover in an unlit garage, with a line of light under the door', {eager: true}))}<figcaption><a href="/terms#photography">Illustrative imagery</a></figcaption></figure>
 <div class="wrap split"><div class="split-a">${eyebrow('Client confidentiality')}<h1><span>Discretion</span> <span>by Principle</span></h1></div>
 <div class="split-b"><p class="discretion-lead">The most exceptional automobiles often change hands without the world ever knowing.</p>
 <p>At The Motorsport Lab, we believe that the acquisition of an extraordinary automobile is a private matter.</p>
 <p>We protect the confidentiality of our clients, their collections and their acquisition interests throughout every stage of our work.</p>
 <p>We do not publish client lists, publicly celebrate completed transactions or use our clients’ acquisitions for marketing purposes.</p>
 <p>Our philosophy is simple. Trust is earned through personal service, professional integrity and discretion.</p></div></div>
-<div class="wrap"><p class="signature"><span>Exceptional automobiles.</span> <span>Extraordinary discretion.</span></p></div></section>`,
+<div class="wrap"><p class="signature"><span data-gleam>Exceptional automobiles.</span> <span data-gleam>Extraordinary discretion.</span></p></div></section>`,
     editorial({id: 'confidentiality', label: 'In practice', title: 'Your identity is yours to&nbsp;disclose.',
       body: `<p>Preliminary enquiries and negotiations can be conducted without disclosing your identity to the other party. It is shared only with your consent, as a rule when buyer and seller are ready to enter into an agreement with one another.</p>
 <p>As a matter of principle, we do not publish completed transactions, client names or testimonials. If you notice their absence here, it is deliberate.</p>`,
@@ -165,6 +165,17 @@ const field = ({name, label, type = 'text', auto = '', required = false, wide = 
 <p class="error" id="e-${name}" hidden></p></div>`;
 const TYPES = [['looking', 'I am looking for a vehicle.'], ['selling', 'I am considering selling a vehicle.'], ['partnership', 'I am interested in a professional partnership.']];
 
+// Shown above the form when a professional partnership has been chosen. It says the same as section 05 on Our Services.
+const PARTNER = [
+  ['What we do', 'We identify candidates, make the first approach to the seller, qualify the opportunity and, where required, document the vehicle on site.'],
+  ['Your clients', 'The relationship remains your own. We do not compete for your clients, and we do not refer publicly to work carried out on your behalf.'],
+  ['Terms', 'Scope and commercial terms are agreed in writing before work begins. Our brokerage fee is payable only following a successfully completed acquisition.'],
+  ['To begin', 'Tell us about your business and the vehicles you are looking for. A list of wanted vehicles is welcome, but not necessary.'],
+];
+const partner = () => `<div class="split partner" id="partner" hidden><div class="split-a">${eyebrow('Professional partnership')}<h2 class="h3" data-rise>We carry out the search.<br>Your clients remain&nbsp;yours.</h2></div>
+<div class="split-b"><p>We act as an external sourcing partner to dealers, brokers, auction houses and other specialists. You share the vehicles your clients are asking for, and we search for them in confidence.</p>
+<dl class="facts">${PARTNER.map(([t, d]) => `<div><dt class="eyebrow">${t}</dt><dd>${d}</dd></div>`).join('')}</dl></div></div>`;
+
 const enquiries = {
   path: '/private-enquiries', title: 'Private Enquiries', scripts: ['/assets/enquiry.js'],
   description: 'Begin a private conversation with The Motorsport Lab about acquiring a vehicle, considering a sale or exploring a professional partnership.',
@@ -173,6 +184,7 @@ const enquiries = {
 <noscript><p class="notice">The enquiry form requires JavaScript. You are welcome to write to us directly at ${company.people.map(p => `<a href="mailto:${p.email}">${p.email}</a>`).join(' or ')}.</p></noscript>
 <form id="enquiry" class="js-only" novalidate>
 <fieldset class="paths"><legend class="eyebrow">Nature of your enquiry</legend><div class="paths-grid">${TYPES.map(([v, t], i) => `<label class="path"><input type="radio" name="type" value="${v}"><span class="path-in"><span class="eyebrow" aria-hidden="true">0${i + 1}</span><span class="path-t">${t}</span></span></label>`).join('')}</div></fieldset>
+${partner()}
 <div class="split form-body" id="form-body" hidden><div class="split-a"><h2 class="h3" id="form-title">Your requirements</h2><p class="note">Your enquiry is treated in confidence and read personally. Details are shared only as agreed with you.</p></div>
 <div class="split-b"><div class="fields">
 ${field({name: 'name', label: 'Full name', auto: 'name', required: true, max: 100})}

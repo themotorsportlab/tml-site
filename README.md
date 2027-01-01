@@ -13,8 +13,16 @@ Webbplatsen themotorsportlab.com: oberoende internationell sourcing och förmedl
 | Sidhuvud, sidfot och återkommande delar | `site/lib.mjs` |
 | Färger, typografi och avstånd | `site/static/assets/site.css` |
 | Öppningsanimationen | `site/static/assets/intro.js` och avsnittet Opening i `site.css` |
+| Övriga animationer | `site/static/assets/motion.js` och avsnitten Headlamp och Motion i `site.css` |
 | Bilder | `site/static/assets/img/` (bredderna 640, 960, 1280 och största, i avif och webp) |
 | Gamla adresser | `netlify.toml` |
+
+## Animationer
+Strålkastaren på startsidan, ljuset över signaturen, linjen vid de sju stegen, rubriker rad för rad, tunna linjer som ritas, bilddjup, sidövertoning, mobilmenyn och knapparna. Hastigheterna står i `site.css`.
+
+- En rubrik som ska stiga fram får attributet `data-rise`. Ljuset över signaturen styrs av `data-gleam`.
+- Utan JavaScript, och för besökare som har bett om reducerad rörelse, visas allt direkt och stilla.
+- Bilddjup och sidövertoning sköts av webbläsaren själv. Äldre webbläsare visar stilla bilder och vanliga sidbyten.
 
 ## Diskretion och villkor i texterna
 - Sidan visar aldrig genomförda affärer, kunder, kundlistor, belopp, omdömen eller bilder från uppdrag.

@@ -28,22 +28,27 @@ export function picture(name, alt, {eager = false, sizes = SIZES[name][2]} = {})
 }
 export const preload = name => `<link rel="preload" as="image" type="image/avif" imagesrcset="${SIZES[name][0].map(w => `/assets/img/${name}-${w}.avif ${w}w`).join(', ')}" imagesizes="${SIZES[name][2]}" fetchpriority="high">`;
 
+// The photograph sits on a layer of its own, which moves a little slower than the page. On the front page that layer also carries the headlamp:
+// darkness, the beam on the floor, the bloom and the lens.
+const LAMP = '<div class="lamp" aria-hidden="true"><i></i><i></i><i></i><i></i></div>';
+export const depth = (photo, lamp = false) => `<div class="depth">${photo}${lamp ? LAMP : ''}</div>`;
+
 // Black panel and photograph, the opening composition of the design reference.
-export const hero = ({label, title, lead, cta = '', image, alt, credit = '', cls = ''}) => `<section class="hero ${cls}">
+export const hero = ({label, title, lead, cta = '', image, alt, credit = '', cls = '', lamp = false}) => `<section class="hero ${cls}">
 <div class="hero-panel"><div class="hero-text">${eyebrow(label)}
 <h1>${title}</h1>
 <p class="lead">${lead}</p>${cta}</div></div>
-<figure class="hero-image">${picture(image, alt, {eager: true})}<figcaption>${credit ? `<a href="/terms#photography">Illustrative imagery</a>` : 'Illustrative imagery'}</figcaption></figure>
+<figure class="hero-image">${depth(picture(image, alt, {eager: true}), lamp)}<figcaption>${credit ? `<a href="/terms#photography">Illustrative imagery</a>` : 'Illustrative imagery'}</figcaption></figure>
 </section>`;
 
 // Eyebrow and headline to the left, running text to the right.
-export const editorial = ({label, title, body, id = '', cls = '', tag = 'h2', after = ''}) => `<section class="editorial ${cls}"${id ? ` id="${id}"` : ''}><div class="wrap split">
-<div class="split-a">${label ? eyebrow(label) : ''}<${tag} class="h2">${title}</${tag}></div>
+export const editorial = ({label, title, body, id = '', cls = '', tag = 'h2', after = '', motion = 'data-rise'}) => `<section class="editorial ${cls}"${id ? ` id="${id}"` : ''}><div class="wrap split">
+<div class="split-a">${label ? eyebrow(label) : ''}<${tag} class="h2" ${motion}>${title}</${tag}></div>
 <div class="split-b">${body}</div>
 </div>${after}</section>`;
 
 // Three ruled columns, as in the services row of the reference.
-export const columns = (items, cls = '') => `<div class="wrap"><div class="columns ${cls}">${items.map(i => `<div class="column">${i.label ? eyebrow(i.label) : ''}<h3>${i.href ? `<a href="${i.href}">${i.title}</a>` : i.title}</h3><p>${i.text}</p></div>`).join('')}</div></div>`;
+export const columns = (items, cls = '') => `<div class="wrap"><div class="columns ${cls}">${items.map(i => `<div class="column">${i.label ? eyebrow(i.label) : ''}<h3 data-rise>${i.href ? `<a href="${i.href}">${i.title}</a>` : i.title}</h3><p>${i.text}</p></div>`).join('')}</div></div>`;
 
 export const enquire = ({title = 'Let us begin a private conversation.', text = 'Whether you are seeking a particular vehicle, considering a sale or exploring a professional partnership, we welcome your enquiry.'} = {}) => editorial({
   label: 'Confidential consultation', title, cls: 'contact',
@@ -59,7 +64,7 @@ const header = path => `<a class="skip" href="#main">Skip to content</a>
 <nav class="nav" aria-label="Main">${NAV.map(([t, h], i) => i < NAV.length - 1 ? `<a href="${h}"${cur(h, path)}>${t}</a>` : `<a class="nav-btn" href="${h}"${cur(h, path)}><span>${t}</span>${arrow}</a>`).join('')}</nav>
 <button class="menu-btn" type="button" aria-expanded="false" aria-controls="menu">Menu</button>
 <noscript><a class="menu-btn" href="#footer-nav">Menu</a></noscript></header>
-<div class="menu" id="menu" hidden><nav aria-label="Mobile">${[...NAV, ['About', '/about']].map(([t, h]) => `<a href="${h}"${cur(h, path)}>${t}</a>`).join('')}</nav>
+<div class="menu" id="menu" hidden><nav aria-label="Mobile">${[...NAV, ['About', '/about']].map(([t, h]) => `<a href="${h}"${cur(h, path)}><span>${t}</span></a>`).join('')}</nav>
 <p class="menu-mails">${company.people.map(p => `<a href="mailto:${p.email}">${p.email}</a>`).join('')}</p></div>`;
 
 const footer = path => `<footer class="footer"><div class="wrap footer-grid">
@@ -86,7 +91,7 @@ ${path === '/' ? '<meta name="google-site-verification" content="cnLcVUgSWdFfi4o
 <meta name="theme-color" content="#ffffff"><meta name="color-scheme" content="light">
 <link rel="icon" href="/assets/brand/icon-192.png" type="image/png" sizes="192x192"><link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" href="/assets/brand/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/assets/brand/apple-touch-icon.png"><link rel="manifest" href="/site.webmanifest">
 <link rel="preload" href="/assets/fonts/bodoni-moda-400.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/assets/fonts/dm-sans-400.woff2" as="font" type="font/woff2" crossorigin>
-${head}${opening ? '<script src="/assets/intro.js"></script>' : ''}<link rel="stylesheet" href="/assets/site.css">${schema ? `
+${head}<script src="/assets/motion.js"></script>${opening ? '<script src="/assets/intro.js"></script>' : ''}<link rel="stylesheet" href="/assets/site.css">${schema ? `
 <script type="application/ld+json">${JSON.stringify(schema).replace(/</g, '\\u003c')}</script>` : ''}
 <script src="/assets/site.js" defer></script><script src="/assets/visit.js" defer></script>${scripts.map(s => `<script src="${s}" defer></script>`).join('')}
 </head><body class="${cls}">

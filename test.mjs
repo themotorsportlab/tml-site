@@ -123,6 +123,12 @@ test('no trace of the former identity, no colour and no third-party resources', 
   const css = readFileSync('site/static/assets/site.css', 'utf8'); for (const c of css.match(/#[0-9a-f]{3,6}\b/gi)) assert.ok(allowed.has(c.toLowerCase()), c);
   for (const f of walk('site').filter(f => /\.(mjs|js|css|html|json|svg)$/.test(f) && !f.endsWith('webauthn.js'))) assert.ok(!/TML\/|ff925e|barlow|youtube|tiktok|googleapis|hotmail/i.test(readFileSync(f, 'utf8')), f);
 });
+test('motion never hides anything without JavaScript or from visitors who ask for reduced motion', () => {
+  const css = readFileSync('site/static/assets/site.css', 'utf8'), js = readFileSync('site/static/assets/motion.js', 'utf8');
+  assert.match(js, /prefers-reduced-motion: reduce\)'\)\.matches\) return;\s+root\.classList\.add\('motion'\)/);
+  for (const line of css.split('\n').filter(l => /\[data-(rise|gleam)\]|\.lit\)/.test(l) && !/^\/\*/.test(l.trim()))) for (const [sel] of line.matchAll(/[^{};]*\[data-(?:rise|gleam)\][^{]*\{|[^{};]*\.lit\)[^{]*\{/g)) assert.match(sel, /\.motion /, sel);
+  for (const p of pages) { const h = page({...p, body: p.body()}); assert.ok(h.indexOf('/assets/motion.js') > 0 && h.indexOf('/assets/motion.js') < h.indexOf('/assets/site.css'), p.path); assert.ok(!/ style="/.test(h), p.path); }
+});
 test('the website keeps to what has been decided about discretion, fees and scope', () => {
   const text = Object.fromEntries(pages.map(p => [p.path, p.body().replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ')])), all = Object.values(text).join(' ');
   assert.ok(/Discretion by Principle/.test(text['/discretion']) && text['/discretion'].includes('Exceptional automobiles. Extraordinary discretion.'));
