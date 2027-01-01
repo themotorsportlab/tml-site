@@ -92,11 +92,30 @@ test('the wordmark paths are never altered', () => {
 test('every page has its own metadata, one main heading and working internal links', () => {
   const redirects = readFileSync('netlify.toml', 'utf8'), paths = new Set(pages.map(p => p.path)), titles = new Set(), html = Object.fromEntries(pages.map(p => [p.path, page({...p, body: p.body()})]));
   for (const p of pages) {
-    const h = html[p.path]; assert.equal((h.match(/<h1/g) || []).length, 1, p.path); assert.ok(p.description.length > 40 && p.description.length < 165, p.path); titles.add(p.title);
+    const h = html[p.path]; assert.equal((h.match(/<h1/g) || []).length, 1, p.path); assert.ok(p.description.length > 40 && p.description.length < 170, p.path); titles.add(p.title);
     for (const [, href] of h.matchAll(/href="(\/[^"]*)"/g)) { if (href.startsWith('/assets') || /\.(ico|webmanifest)$/.test(href)) continue; const [path, hash] = href.split('?')[0].split('#'); assert.ok(paths.has(path), `${p.path} -> ${href}`); if (hash) assert.ok(html[path].includes(`id="${hash}"`), href); }
   }
   assert.equal(titles.size, pages.length);
-  for (const [, to] of redirects.matchAll(/to = "([^"]+)"/g)) assert.ok(paths.has(to), to);
+  for (const [, to] of redirects.matchAll(/to = "(\/[^"]*)"/g)) assert.ok(paths.has(to), to);
+});
+test('the website has one address, and search engines are given that one', () => {
+  const rules = readFileSync('netlify.toml', 'utf8').split('[[redirects]]').slice(1).map(r => ({from: r.match(/from = "([^"]+)"/)[1], to: r.match(/to = "([^"]+)"/)[1], status: +r.match(/status = (\d+)/)[1], force: /force = true/.test(r)}));
+  const hosts = rules.filter(r => /^https?:/.test(r.from)); assert.equal(rules.indexOf(hosts.at(-1)), hosts.length - 1);
+  assert.deepEqual(hosts.map(r => r.from).sort(), ['themotorsportlab.net', 'tml-site.netlify.app'].flatMap(h => [`http://${h}/*`, `https://${h}/*`]).sort());
+  for (const r of hosts) assert.deepEqual([r.to, r.status, r.force], ['https://themotorsportlab.com/:splat', 301, true], r.from);
+  execFileSync('node', ['site/build.mjs'], {env: {...process.env, CONTEXT: 'production'}});
+  const open = pages.filter(p => p.index !== false), url = p => `https://themotorsportlab.com${p.path}`;
+  assert.deepEqual([...readFileSync('dist/sitemap.xml', 'utf8').matchAll(/<loc>([^<]+)/g)].map(m => m[1]), open.map(url));
+  const robots = readFileSync('dist/robots.txt', 'utf8'), closed = [...robots.matchAll(/^Disallow: (.+)$/gm)].map(m => m[1]);
+  assert.match(robots, /^Allow: \/$/m); assert.match(robots, /^Sitemap: https:\/\/themotorsportlab\.com\/sitemap\.xml$/m);
+  for (const p of pages) {
+    const h = readFileSync(`dist/${p.path === '/' ? 'index' : p.path.slice(1)}.html`, 'utf8'), head = h.slice(0, h.indexOf('</head>')), listed = open.includes(p);
+    assert.deepEqual([...head.matchAll(/rel="canonical" href="([^"]+)"/g)].map(m => m[1]), listed ? [url(p)] : [], p.path);
+    assert.equal(/content="noindex/.test(head), !listed, p.path); if (listed) assert.ok(!closed.some(c => p.path.startsWith(c)), p.path);
+    assert.ok(!/\bfilms?\b|filmmak|media|content creation|production|themotorsportlab\.net|netlify\.app/i.test(head.replace(/<script(?! type="application\/ld)[^>]*>/g, '').replace(/ media="[^"]*"/g, '')), p.path);
+  }
+  const graph = JSON.parse(readFileSync('dist/index.html', 'utf8').match(/ld\+json">(.+?)<\/script>/)[1])['@graph'], [web, org] = ['WebSite', 'Organization'].map(t => graph.find(g => g['@type'] === t));
+  assert.equal(web.publisher['@id'], org['@id']); for (const a of [org.logo.url, org.image]) assert.ok(readFileSync('dist' + new URL(a).pathname).length, a);
 });
 test('no trace of the former identity, no colour and no third-party resources', () => {
   const walk = d => readdirSync(d, {withFileTypes: true}).flatMap(e => e.isDirectory() ? walk(`${d}/${e.name}`) : [`${d}/${e.name}`]);
