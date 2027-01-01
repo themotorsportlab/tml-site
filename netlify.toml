@@ -9,6 +9,29 @@
 [functions]
   node_bundler = "esbuild"
 
+# One address for the website. Every other host goes straight to the same path on themotorsportlab.com; Netlify carries the query string over.
+# These come first, so that no rule further down answers on another host. www is handled by Netlify. Previews have their own hosts and are not affected.
+[[redirects]]
+  from = "https://themotorsportlab.net/*"
+  to = "https://themotorsportlab.com/:splat"
+  status = 301
+  force = true
+[[redirects]]
+  from = "http://themotorsportlab.net/*"
+  to = "https://themotorsportlab.com/:splat"
+  status = 301
+  force = true
+[[redirects]]
+  from = "https://tml-site.netlify.app/*"
+  to = "https://themotorsportlab.com/:splat"
+  status = 301
+  force = true
+[[redirects]]
+  from = "http://tml-site.netlify.app/*"
+  to = "https://themotorsportlab.com/:splat"
+  status = 301
+  force = true
+
 # Addresses of the former media and shop website
 [[redirects]]
   from = "/contact"

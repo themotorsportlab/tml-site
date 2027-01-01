@@ -5,11 +5,17 @@ import {hero, editorial, columns, picture, enquire, button, link, eyebrow, prelo
 const CLOSING = '<p class="closing"><span>A considered process.</span> <span>A transparent arrangement.</span> <span>A personal commitment to every acquisition.</span></p>';
 
 const home = {
-  path: '/', cls: 'is-home', opening: true, title: 'The Motorsport Lab | Automotive Sourcing & Brokerage',
-  description: 'We help private clients, collectors and family offices to find, acquire and discreetly sell rare collector, sports and competition vehicles worldwide.',
+  path: '/', cls: 'is-home', opening: true, title: 'The Motorsport Lab | Private Automotive Brokerage',
+  description: 'Discreet international acquisition and brokerage of exceptional sports cars, collector cars and historic competition vehicles. Specialising in off-market opportunities.',
   head: preload('hero'),
-  schema: {'@context': 'https://schema.org', '@graph': [{'@type': 'WebSite', name: 'The Motorsport Lab', alternateName: ['TML', 'themotorsportlab.com'], url: SITE + '/'}, {'@type': 'Organization', name: 'The Motorsport Lab', url: SITE + '/', email: company.email, logo: SITE + '/assets/brand/icon-512.png',
-    description: 'Independent international automotive sourcing and brokerage firm, based in Sweden, specialising in collector cars, rare classics, hypercars, sports cars and historically significant competition vehicles.', address: {'@type': 'PostalAddress', addressCountry: 'SE'}, areaServed: 'Worldwide'}]},
+  schema: {'@context': 'https://schema.org', '@graph': [
+    {'@type': 'WebSite', '@id': SITE + '/#website', url: SITE + '/', name: 'The Motorsport Lab', alternateName: ['TML', 'themotorsportlab.com'], inLanguage: 'en-GB', publisher: {'@id': SITE + '/#organization'}},
+    {'@type': 'Organization', '@id': SITE + '/#organization', url: SITE + '/', name: 'The Motorsport Lab', email: company.email,
+      logo: {'@type': 'ImageObject', url: SITE + '/assets/brand/icon-512.png', width: 512, height: 512}, image: SITE + '/assets/brand/og.jpg',
+      description: 'Independent private automotive brokerage, based in Sweden and operating worldwide, specialising in the off-market sourcing, acquisition and confidential sale of collector cars, exceptional sports cars and supercars, and historic and modern competition cars.',
+      address: {'@type': 'PostalAddress', addressCountry: 'SE'}, areaServed: 'Worldwide',
+      knowsAbout: ['Private automotive brokerage', 'Off-market vehicle sourcing', 'Collector car acquisition', 'Exceptional sports cars and supercars', 'Historic and modern competition cars', 'Confidential private sales']},
+  ]},
   body: () => [
     hero({label: 'International automotive sourcing', title: '<span>Exceptional</span> <span>vehicles.</span> <span class="fit">Discreetly sourced.</span>',
       lead: 'We help private clients, collectors and family offices worldwide to find, acquire and discreetly sell rare and distinguished vehicles.', cta: button('Private Enquiries', '/private-enquiries', 'on-black'),
@@ -36,8 +42,8 @@ ${columns([
 };
 
 const services = {
-  path: '/our-services', title: 'Our Services',
-  description: 'International automotive sourcing, discreet private sales, documentation and negotiation support for collectors, owners and professional partners.',
+  path: '/our-services', title: 'Off-Market Sourcing & Private Sales',
+  description: 'Off-market vehicle sourcing, collector car acquisition and confidential private sales, with documentation and negotiation support for buyers and owners.',
   head: preload('services'),
   body: () => [
     hero({cls: 'inner', label: 'Our services', title: '<span>From first search</span> <span>to completion.</span>',
@@ -78,8 +84,8 @@ const STEPS = [
 ];
 
 const approach = {
-  path: '/our-approach', title: 'Our Approach',
-  description: 'How The Motorsport Lab works: client confidentiality, international research, written mandates and direct settlement between buyer and seller.',
+  path: '/our-approach', title: 'Our Approach to Private Brokerage',
+  description: 'How we conduct private acquisitions and sales: client confidentiality, international research, written mandates and direct settlement between buyer and seller.',
   body: () => [
     `<section class="masthead black"><div class="wrap split"><div class="split-a">${eyebrow('Our approach')}<h1><span>A considered</span> <span>process.</span></h1></div><div class="split-b"><p>Every engagement begins with a private conversation and follows a clear sequence, from the client’s individual requirements to direct settlement between buyer and seller.</p></div></div></section>`,
     `<section class="steps" aria-labelledby="steps-h"><div class="wrap"><h2 class="vh" id="steps-h">Seven stages of an engagement</h2><ol>${STEPS.map(([t, s], i) => `<li><p class="eyebrow" aria-hidden="true">0${i + 1} /</p><h3>${t}</h3><div><p class="step-lead">${s}</p></div></li>`).join('')}</ol><p class="steps-note"><a href="/discretion">Discretion and confidentiality</a> apply at every stage.</p></div></section>`,
@@ -129,8 +135,8 @@ const discretion = {
 };
 
 const about = {
-  path: '/about', title: 'About',
-  description: 'The Motorsport Lab is an independent international automotive sourcing and brokerage firm, based in Sweden and discreet by nature.',
+  path: '/about', title: 'An Independent Automotive Brokerage',
+  description: 'An independent private brokerage based in Sweden and operating worldwide, specialising in exceptional sports cars, collector cars and competition cars.',
   head: preload('about'),
   body: () => [
     hero({cls: 'inner', label: 'About', title: '<span>Based in Sweden.</span> <span>Engaged worldwide.</span>',
